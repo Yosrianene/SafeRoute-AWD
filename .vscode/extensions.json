@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "redhat.java",
+    "vscjava.vscode-spring-boot-dashboard",
+    "vscjava.vscode-spring-initializr",
+    "vscjava.vscode-maven",
+    "vscjava.vscode-java-pack",
+    "redhat.vscode-xml",
+    "humao.rest-client"
+  ]
+}

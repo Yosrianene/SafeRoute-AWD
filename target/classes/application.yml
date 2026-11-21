@@ -1,0 +1,123 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: route-service
+
+  # ─── R2DBC (MySQL réactif pour MS3 Route Service) ────────────────────────
+  r2dbc:
+    url: r2dbc:mysql://localhost:3307/saferoute_routes?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: ""
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+
+  # ─── Flyway (Création et migration automatique de la base MySQL) ─────────
+  flyway:
+    enabled: true
+    url: jdbc:mysql://localhost:3307/saferoute_routes?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    user: root
+    password: ""
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  # ─── Spring Cloud Gateway (Séance 5 : Routage vers les microservices) ────
+  cloud:
+    gateway:
+      routes:
+        # 1. User Service (MS1 - Foued)
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - RewritePath=/api/users/(?<segment>.*), /api/users/${segment}
+
+        # 2. Incident Service (MS2 - Mahdi)
+        - id: incident-service
+          uri: lb://incident-service
+          predicates:
+            - Path=/api/incidents/**
+          filters:
+            - RewritePath=/api/incidents/(?<segment>.*), /api/incidents/${segment}
+
+        # 3. Alert Service
+        - id: alert-service
+          uri: lb://alert-service
+          predicates:
+            - Path=/api/alerts/**
+          filters:
+            - RewritePath=/api/alerts/(?<segment>.*), /api/alerts/${segment}
+
+        # 4. OpenAPI Docs Aggregation for Swagger UI
+        - id: user-service-docs
+          uri: lb://user-service
+          predicates:
+            - Path=/user-service/v3/api-docs
+          filters:
+            - RewritePath=/user-service/v3/api-docs, /v3/api-docs
+
+        - id: incident-service-docs
+          uri: lb://incident-service
+          predicates:
+            - Path=/incident-service/v3/api-docs
+          filters:
+            - RewritePath=/incident-service/v3/api-docs, /v3/api-docs
+
+        - id: alert-service-docs
+          uri: lb://alert-service
+          predicates:
+            - Path=/alert-service/v3/api-docs
+          filters:
+            - RewritePath=/alert-service/v3/api-docs, /v3/api-docs
+
+# ─── Eureka Client (Séance 5 : Découverte des microservices) ────────────────
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: false
+    register-with-eureka: false
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# ─── SpringDoc OpenAPI / Swagger UI (Séance 5 : Documentation globale) ───────
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    urls:
+      - name: "MS3 - Route Service"
+        url: /v3/api-docs/route-service
+      - name: "MS1 - User Service"
+        url: /user-service/v3/api-docs
+      - name: "MS2 - Incident Service"
+        url: /incident-service/v3/api-docs
+      - name: "MS7 - Alert Service"
+        url: /alert-service/v3/api-docs
+    urls-primary-name: "MS3 - Route Service"
+
+# ─── Actuator (Surveillance & Healthcheck) ────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+
+# ─── Logging ─────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.saferoute: DEBUG
+    org.springframework.cloud.gateway: INFO
