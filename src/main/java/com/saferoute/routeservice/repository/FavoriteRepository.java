@@ -26,4 +26,9 @@ public interface FavoriteRepository extends ReactiveCrudRepository<Favorite, Lon
      * Delete the favorite record matching user + itinerary.
      */
     Mono<Void> deleteByUserIdAndItineraryId(Long userId, Long itineraryId);
+
+    /**
+     * Delete all favorite records referencing a given itinerary.
+     */
+    Mono<Void> deleteByItineraryId(Long itineraryId);
 }

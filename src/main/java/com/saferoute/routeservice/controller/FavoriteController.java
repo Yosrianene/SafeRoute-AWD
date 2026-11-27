@@ -37,6 +37,20 @@ public class FavoriteController {
         return favoriteService.findByUserId(userId);
     }
 
+    @GetMapping("/user/{userId}/search")
+    @Operation(summary = "Search favorites by name for a user")
+    public Flux<FavoriteResponse> searchByUserId(@PathVariable Long userId,
+                                                 @RequestParam(defaultValue = "") String q) {
+        return favoriteService.searchByUserId(userId, q);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Rename a favorite itinerary")
+    public Mono<FavoriteResponse> rename(@PathVariable Long id,
+                                         @RequestBody java.util.Map<String, String> body) {
+        return favoriteService.renameFavorite(id, body.get("name"));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get a favorite by ID")
     public Mono<FavoriteResponse> findById(@PathVariable Long id) {

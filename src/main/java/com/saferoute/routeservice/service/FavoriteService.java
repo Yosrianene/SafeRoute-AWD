@@ -56,6 +56,29 @@ public class FavoriteService {
         return favoriteRepository.findByUserId(userId).map(this::toResponse);
     }
 
+    // ── Search favorites by name for a user ───────────────────────────────────
+    public Flux<FavoriteResponse> searchByUserId(Long userId, String query) {
+        String q = query == null ? "" : query.trim().toLowerCase();
+        return favoriteRepository.findByUserId(userId)
+                .filter(f -> q.isEmpty() || (f.getName() != null && f.getName().toLowerCase().contains(q)))
+                .map(this::toResponse);
+    }
+
+    // ── Rename favorite ───────────────────────────────────────────────────────
+    public Mono<FavoriteResponse> renameFavorite(Long id, String newName) {
+        if (newName == null || newName.trim().isEmpty()) {
+            return Mono.error(new IllegalArgumentException("Favorite name must not be empty"));
+        }
+        return favoriteRepository.findById(id)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Favorite", id)))
+                .flatMap(existing -> {
+                    existing.setName(newName.trim());
+                    return favoriteRepository.save(existing);
+                })
+                .map(this::toResponse)
+                .doOnSuccess(r -> log.info("Renamed favorite id={} to '{}'", r.getId(), r.getName()));
+    }
+
     // ── Get by ID ─────────────────────────────────────────────────────────────
     public Mono<FavoriteResponse> findById(Long id) {
         return favoriteRepository.findById(id)

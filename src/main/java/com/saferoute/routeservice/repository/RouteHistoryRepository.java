@@ -20,4 +20,14 @@ public interface RouteHistoryRepository extends ReactiveCrudRepository<RouteHist
      * Find all history records for a given itinerary.
      */
     Flux<RouteHistory> findByItineraryId(Long itineraryId);
+
+    /**
+     * Delete all history records referencing a given itinerary.
+     */
+    Mono<Void> deleteByItineraryId(Long itineraryId);
+
+    /**
+     * Delete all history records belonging to a given user.
+     */
+    Mono<Void> deleteByUserId(Long userId);
 }

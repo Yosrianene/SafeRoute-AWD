@@ -2,12 +2,16 @@ package com.saferoute.routeservice.controller;
 
 import com.saferoute.routeservice.dto.RouteHistoryRequest;
 import com.saferoute.routeservice.dto.RouteHistoryResponse;
+import com.saferoute.routeservice.dto.RouteStatsResponse;
 import com.saferoute.routeservice.service.RouteHistoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -54,5 +58,28 @@ public class RouteHistoryController {
     @Operation(summary = "Delete a history entry by ID")
     public Mono<Void> delete(@PathVariable Long id) {
         return routeHistoryService.delete(id);
+    }
+
+    @DeleteMapping("/user/{userId}/clear")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Clear all route history entries for a user")
+    public Mono<Void> clearByUserId(@PathVariable Long userId) {
+        return routeHistoryService.clearByUserId(userId);
+    }
+
+    @GetMapping("/user/{userId}/stats")
+    @Operation(summary = "Get aggregated travel statistics for a user")
+    public Mono<RouteStatsResponse> getUserStats(@PathVariable Long userId) {
+        return routeHistoryService.getUserStats(userId);
+    }
+
+    @GetMapping("/user/{userId}/export-csv")
+    @Operation(summary = "Export user route history as CSV")
+    public Mono<ResponseEntity<String>> exportCsv(@PathVariable Long userId) {
+        return routeHistoryService.exportCsvByUserId(userId)
+                .map(csv -> ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=saferoute-history-" + userId + ".csv")
+                        .contentType(MediaType.parseMediaType("text/csv"))
+                        .body(csv));
     }
 }
