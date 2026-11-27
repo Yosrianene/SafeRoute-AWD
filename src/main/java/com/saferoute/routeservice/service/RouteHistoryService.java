@@ -16,6 +16,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -95,8 +96,8 @@ public class RouteHistoryService {
                 routeHistoryRepository.findByUserIdOrderByTraveledAtDesc(userId).collectList(),
                 itinerariesMapMono
         ).map(tuple -> {
-            var history = tuple.getT1();
-            var itinMap = tuple.getT2();
+            List<RouteHistory> history = tuple.getT1();
+            Map<Long, Itinerary> itinMap = tuple.getT2();
 
             int totalTrips = history.size();
             double totalDist = 0.0;

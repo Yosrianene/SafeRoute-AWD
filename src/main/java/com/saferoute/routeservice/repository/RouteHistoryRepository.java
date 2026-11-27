@@ -4,6 +4,7 @@ import com.saferoute.routeservice.entity.RouteHistory;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 /**
  * Reactive repository for {@link RouteHistory} entities.

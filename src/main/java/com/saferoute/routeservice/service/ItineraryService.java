@@ -180,11 +180,28 @@ public class ItineraryService {
                     int caloriesPerKm = 0;
 
                     switch (normalizedMode) {
-                        case "MOTORCYCLE" -> { fuelPer100Km = 3.2; co2KgPerKm = 0.075; }
-                        case "TRANSIT"    -> { fuelPer100Km = 2.0; co2KgPerKm = 0.045; }
-                        case "WALKING"    -> { fuelPer100Km = 0.0; co2KgPerKm = 0.0; caloriesPerKm = 62; }
-                        case "BICYCLING"  -> { fuelPer100Km = 0.0; co2KgPerKm = 0.0; caloriesPerKm = 35; }
-                        default           -> { fuelPer100Km = 6.8; co2KgPerKm = 0.165; }
+                        case "MOTORCYCLE":
+                            fuelPer100Km = 3.2;
+                            co2KgPerKm = 0.075;
+                            break;
+                        case "TRANSIT":
+                            fuelPer100Km = 2.0;
+                            co2KgPerKm = 0.045;
+                            break;
+                        case "WALKING":
+                            fuelPer100Km = 0.0;
+                            co2KgPerKm = 0.0;
+                            caloriesPerKm = 62;
+                            break;
+                        case "BICYCLING":
+                            fuelPer100Km = 0.0;
+                            co2KgPerKm = 0.0;
+                            caloriesPerKm = 35;
+                            break;
+                        default:
+                            fuelPer100Km = 6.8;
+                            co2KgPerKm = 0.165;
+                            break;
                     }
 
                     double fuelLiters = Math.round((km * fuelPer100Km / 100.0) * 100.0) / 100.0;
