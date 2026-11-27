@@ -1,0 +1,99 @@
+<div class="map-viewport">
+  <div id="map" class="map-container"></div>
+
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <!-- BANNIÈRE GUIDAGE GPS VOCAL (STYLE GOOGLE MAPS NAVIGATION)               -->
+  <!-- ════════════════════════════════════════════════════════════════════════ -->
+  <div class="gps-navigation-banner animate-slide-down" *ngIf="isNavigating && currentStep">
+    <!-- Icône de manœuvre -->
+    <div class="nav-maneuver-icon">
+      <span *ngIf="currentStep.icon === 'right'">↱</span>
+      <span *ngIf="currentStep.icon === 'left'">↰</span>
+      <span *ngIf="currentStep.icon === 'roundabout'">🔄</span>
+      <span *ngIf="currentStep.icon === 'arrive'">🏁</span>
+      <span *ngIf="currentStep.icon === 'straight' || !currentStep.icon">⬆</span>
+    </div>
+
+    <!-- Instruction textuelle -->
+    <div class="nav-instruction-box">
+      <div class="nav-distance-text">{{ currentStep.distanceMeters }} m</div>
+      <div class="nav-instruction-text">{{ currentStep.instruction }}</div>
+      <div class="nav-remaining-info">
+        <span>⏱ {{ remainingTimeMin }} min</span>
+        <span>•</span>
+        <span>📏 {{ remainingDistanceKm }} km</span>
+      </div>
+    </div>
+
+    <!-- Boutons de contrôle -->
+    <div class="nav-controls-box">
+      <button class="nav-voice-btn" (click)="toggleNavPause()" title="{{ isNavPaused ? 'Reprendre' : 'Pause' }}">
+        <span *ngIf="!isNavPaused">⏸</span>
+        <span *ngIf="isNavPaused">▶</span>
+      </button>
+      <button class="nav-voice-btn" (click)="repeatVoiceInstruction()" title="Répéter l'instruction">
+        📢
+      </button>
+      <button class="nav-voice-btn" [class.muted]="!voiceService.isVoiceEnabled"
+              (click)="voiceService.toggleVoice()" title="Son Activé/Coupé">
+        <span *ngIf="voiceService.isVoiceEnabled">🔊</span>
+        <span *ngIf="!voiceService.isVoiceEnabled">🔇</span>
+      </button>
+      <button class="nav-next-btn" (click)="nextNavigationStep()" title="Étape suivante">
+        Suivant ›
+      </button>
+      <button class="nav-close-btn" (click)="stopNavigation()" title="Arrêter la navigation">
+        ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Badge Temps / Distance (style Google Maps) ─────────────────────── -->
+  <div class="gmap-floating-tag" *ngIf="!isNavigating && remainingTimeMin > 0">
+    <div class="tag-row">
+      <span *ngIf="travelMode === 'driving'">🚗</span>
+      <span *ngIf="travelMode === 'motorcycle'">🛵</span>
+      <span *ngIf="travelMode === 'transit'">🚌</span>
+      <span *ngIf="travelMode === 'walking'">🚶</span>
+      <span *ngIf="travelMode === 'bicycling'">🚲</span>
+      <strong>{{ remainingTimeMin }} min</strong>
+    </div>
+    <span class="tag-dist">{{ remainingDistanceKm }} km</span>
+  </div>
+
+  <!-- ── Bouton Calques (bas gauche) – miniature style Google Maps ───────── -->
+  <button class="layer-switcher-btn" (click)="toggleMapLayer()" title="Changer la vue de la carte">
+    <div class="layer-preview-thumbnail" [class.is-sat]="currentLayerType === 'satellite'">
+      <span>{{ currentLayerType === 'streets' ? '🛰️' : '🗺️' }}</span>
+    </div>
+    <span class="layer-title">{{ currentLayerType === 'streets' ? 'Satellite' : 'Plan' }}</span>
+  </button>
+
+  <!-- ── Bouton Démarrer GPS (bas centre) ───────────────────────────────── -->
+  <button class="start-gps-floating-btn"
+          *ngIf="!isNavigating && currentStepsList.length > 0"
+          (click)="startGPSNavigation()">
+    <span class="btn-icon">🧭</span>
+    <span>Démarrer le Guidage GPS avec Voix</span>
+  </button>
+
+  <!-- ── Contrôles Carte (droite) – style Google Maps ──────────────────── -->
+  <div class="map-floating-controls">
+    <div class="zoom-group">
+      <button class="map-ctrl-btn" (click)="zoomIn()" title="Zoom avant">＋</button>
+      <button class="map-ctrl-btn" (click)="zoomOut()" title="Zoom arrière">－</button>
+    </div>
+
+    <button class="map-ctrl-btn locate-btn" (click)="locateUser()" title="Localiser ma position GPS">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="8"/>
+        <line x1="12" y1="2"  x2="12" y2="5"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="2"  y1="12" x2="5"  y2="12"/>
+        <line x1="19" y1="12" x2="22" y2="12"/>
+      </svg>
+    </button>
+  </div>
+</div>

@@ -1,2 +1,8 @@
 
 target/
+
+# Fichiers générés et configurations locales
+**/target/
+**/node_modules/
+**/.angular/
+.idea/

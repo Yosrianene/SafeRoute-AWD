@@ -1,0 +1,967 @@
+<div class="dashboard-container">
+  
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. SIDEBAR GAUCHE (Navigation SafeRoute)                                   -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <!-- Brand / Logo Professionnel SafeRoute -->
+    <div class="sidebar-brand">
+      <div class="brand-logo-wrapper">
+        <div class="logo-shield">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <!-- Bouclier blanc translucide avec reflet -->
+            <path d="M12 2L3 6V12C3 17.5 6.8 22.3 12 24C17.2 22.3 21 17.5 21 12V6L12 2Z" fill="rgba(255, 255, 255, 0.22)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+            <!-- S-Curve Route Lumineuse Haute Précision -->
+            <path d="M8 17C8 14 11 13.5 12 12C13 10.5 16 10 16 7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="16" cy="7" r="2.4" fill="#facc15" stroke="#ffffff" stroke-width="1.2"/>
+            <circle cx="8" cy="17" r="1.8" fill="#ffffff"/>
+          </svg>
+        </div>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h2 class="brand-title">
+            <span class="brand-name">Safe<span class="brand-highlight">Route</span></span>
+            <span class="brand-pro-tag">PRO</span>
+          </h2>
+        </div>
+        <span class="brand-sub">GPS & Mobilité Sécurisée</span>
+      </div>
+    </div>
+
+    <!-- Navigation Menu connecté directement aux fonctionnalités -->
+    <nav class="sidebar-nav">
+      <!-- 1. Tableau de bord & Carte Google Maps -->
+      <a class="nav-item" [class.active]="currentNav === 'dashboard'" (click)="switchNav('dashboard')">
+        <span class="nav-icon">🗺️</span>
+        <span class="nav-label">Tableau de bord</span>
+      </a>
+
+      <!-- 2. Itinéraires -->
+      <a class="nav-item" [class.active]="currentNav === 'itineraires'" (click)="switchNav('itineraires')">
+        <span class="nav-icon">🛣️</span>
+        <span class="nav-label">Itinéraires</span>
+        <span class="badge-count" *ngIf="itinerariesList.length > 0">{{ itinerariesList.length }}</span>
+      </a>
+
+      <!-- 3. Favoris -->
+      <a class="nav-item" [class.active]="currentNav === 'favoris'" (click)="switchNav('favoris')">
+        <span class="nav-icon">⭐</span>
+        <span class="nav-label">Favoris</span>
+        <span class="badge-count bg-amber" *ngIf="favoritesList.length > 0">{{ favoritesList.length }}</span>
+      </a>
+
+      <!-- 4. Historique -->
+      <a class="nav-item" [class.active]="currentNav === 'historique'" (click)="switchNav('historique')">
+        <span class="nav-icon">🕒</span>
+        <span class="nav-label">Historique</span>
+        <span class="badge-count bg-blue" *ngIf="historyList.length > 0">{{ historyList.length }}</span>
+      </a>
+
+      <!-- Séparateur pour les autres services -->
+      <div class="nav-divider">
+        <span>Autres services</span>
+      </div>
+
+      <a class="nav-item disabled-nav" (click)="showToast('Module Signalements géré par le service incidents.')">
+        <span class="nav-icon">⚠️</span>
+        <span class="nav-label">Signalements</span>
+      </a>
+
+      <a class="nav-item" (click)="triggerSOS()">
+        <span class="nav-icon sos-nav-icon">🆘</span>
+        <span class="nav-label">SOS & Urgences</span>
+      </a>
+    </nav>
+
+    <!-- Bannière SafeRoute Info -->
+    <div class="sidebar-promo-card" [class.offline-card]="!isBackendUp || !isEurekaUp">
+      <div class="promo-content">
+        <!-- Statut Eureka -->
+        <div class="service-status-row">
+          <span class="service-dot" [class.dot-green]="isEurekaUp" [class.dot-red]="!isEurekaUp"></span>
+          <span class="service-label">Eureka Server</span>
+          <span class="service-badge" [class.badge-up]="isEurekaUp" [class.badge-down]="!isEurekaUp">
+            {{ isEurekaUp ? 'En ligne' : 'Indisponible' }}
+          </span>
+        </div>
+        <!-- Statut Backend -->
+        <div class="service-status-row">
+          <span class="service-dot" [class.dot-green]="isBackendUp" [class.dot-red]="!isBackendUp"></span>
+          <span class="service-label">Route Service</span>
+          <span class="service-badge" [class.badge-up]="isBackendUp" [class.badge-down]="!isBackendUp">
+            {{ isBackendUp ? 'En ligne' : 'Indisponible' }}
+          </span>
+        </div>
+        <button class="promo-btn" (click)="testVoiceAudio()">🔊 Tester le Son GPS</button>
+      </div>
+    </div>
+
+    <!-- Profil Yosri -->
+    <div class="sidebar-user">
+      <div class="user-avatar">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Yosri Anene" />
+      </div>
+      <div class="user-info">
+        <h4>{{ userName }}</h4>
+        <span>{{ userRole }}</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. CONTENU PRINCIPAL                                                      -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="main-wrapper">
+    
+    <!-- Top Header avec barre de recherche fluide Google Maps -->
+    <header class="top-header">
+      <div class="search-bar-container">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          placeholder="Rechercher un lieu, une adresse en Tunisie (ex: Eagle soccer club, Bourguiba, La Marsa)..."
+          [(ngModel)]="topSearchQuery"
+          (input)="onTopSearchChange()"
+        />
+        <button class="btn-clear-top-search" *ngIf="topSearchQuery" (click)="topSearchQuery = ''; topSearchResults = []" title="Effacer la recherche">✕</button>
+        <span class="shortcut-tag">Ctrl + K</span>
+
+        <!-- Dropdown Suggestions Top Search -->
+        <div class="search-dropdown" *ngIf="topSearchResults.length > 0">
+          <div
+            class="search-dropdown-item"
+            *ngFor="let res of topSearchResults"
+            (click)="selectTopSearchResult(res)">
+            <span class="drop-icon">📍</span>
+            <div class="drop-info">
+              <strong class="drop-title">{{ res.display_name.split(',')[0] }}</strong>
+              <span class="drop-sub">{{ res.subtitle || res.display_name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Bouton Test Audio Vocal -->
+        <button class="btn-sound-test" (click)="testVoiceAudio()" title="Tester le carillon et la voix GPS">
+          🔊 Tester le son
+        </button>
+
+        <!-- Beep ultra simple pour diagnostiquer le périphérique audio -->
+        <button class="btn-beep-test" (click)="testBeep()" title="Beep simple 440Hz — si tu n'entends rien, changer le périphérique audio Windows">
+          🔔 Beep
+        </button>
+
+        <!-- Diagnostic voix (nb voix disponibles) -->
+        <span class="voice-diag-pill" title="{{ voiceService.getDiagnostics() }}">
+          🎤 {{ voiceService.getDiagnostics() }}
+        </span>
+
+        <!-- Statut Microservice Badge (Eureka + Backend) -->
+        <div class="ms-pill" [class.online]="isEurekaUp && isBackendUp" [class.partial]="!isEurekaUp || !isBackendUp">
+          <span class="dot"></span>
+          <span *ngIf="isEurekaUp && isBackendUp">SafeRoute • En ligne ✅</span>
+          <span *ngIf="!isEurekaUp && !isBackendUp">Services indisponibles ❌</span>
+          <span *ngIf="isEurekaUp && !isBackendUp">Eureka ✅ | Route Service ❌</span>
+          <span *ngIf="!isEurekaUp && isBackendUp">Eureka ❌ | Route Service ✅</span>
+        </div>
+
+        <div class="header-profile">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&h=80&fit=crop&crop=faces" alt="Avatar" />
+          <div class="header-profile-text">
+            <h4>{{ userName }}</h4>
+            <span>{{ userRole }}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Notification Flottante -->
+    <div class="toast-popup" *ngIf="notificationMessage">
+      {{ notificationMessage }}
+    </div>
+
+    <!-- HUD Guidage Vocal Flottant (Style Google Maps / Waze) -->
+    <div class="voice-hud-banner" *ngIf="voiceService.showSpeechHud">
+      <div class="hud-sound-wave">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="hud-content">
+        <span class="hud-tag">GUIDAGE VOCAL GPS</span>
+        <p class="hud-instruction">{{ voiceService.lastSpokenText }}</p>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- VUE 1 : TABLEAU DE BORD / GOOGLE MAPS NAVIGATION (currentNav = 'dashboard') -->
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <div class="dashboard-body" [style.display]="currentNav === 'dashboard' ? 'block' : 'none'">
+      
+      <!-- Greeting Header -->
+      <section class="greeting-section">
+        <h1>Bonjour, Yosri ! 👋</h1>
+        <p>Voici un aperçu de la sécurité routière et de la navigation GPS aujourd'hui.</p>
+      </section>
+
+      <!-- 4 KPI Cards réelles -->
+      <section class="kpi-grid">
+        <div class="kpi-card" (click)="switchNav('itineraires')">
+          <div class="kpi-icon-wrapper bg-green-light"><span class="kpi-icon">🛡️</span></div>
+          <div class="kpi-data">
+            <span class="kpi-label">Itinéraires sécurisés</span>
+            <h3 class="kpi-value">{{ itinerariesList.length }}</h3>
+            <span class="kpi-trend text-green">↑ Trajets protégés</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" (click)="switchNav('favoris')">
+          <div class="kpi-icon-wrapper bg-orange-light"><span class="kpi-icon">⭐</span></div>
+          <div class="kpi-data">
+            <span class="kpi-label">Trajets Favoris</span>
+            <h3 class="kpi-value">{{ favoritesList.length }}</h3>
+            <span class="kpi-trend text-orange">⭐ Accès rapide</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" (click)="switchNav('historique')">
+          <div class="kpi-icon-wrapper bg-red-light"><span class="kpi-icon">🚗</span></div>
+          <div class="kpi-data">
+            <span class="kpi-label">Historique Trajets</span>
+            <h3 class="kpi-value">{{ historyList.length }}</h3>
+            <span class="kpi-trend text-blue">🕒 Déplacements enregistrés</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" (click)="triggerSOS()">
+          <div class="kpi-icon-wrapper bg-blue-light"><span class="kpi-icon">🆘</span></div>
+          <div class="kpi-data">
+            <span class="kpi-label">SOS envoyés</span>
+            <h3 class="kpi-value">0</h3>
+            <span class="kpi-trend text-red">Alerte secours immédiate</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workspace : Carte + Planificateur d'Itinéraire Style Google Maps -->
+      <section class="workspace-grid">
+        
+        <!-- COLONNE GAUCHE : Carte Leaflet Google Maps -->
+        <div class="left-column">
+          <div class="map-container-card">
+            <app-map
+              [selectedItinerary]="savedItinerary"
+              [safeAnalysis]="activeSafeRoute"
+              [travelMode]="activeMode"
+              [avoidHighways]="avoidHighways"
+              [avoidTolls]="avoidTolls"
+              [avoidNight]="avoidNight"
+              [preferSafeRoute]="preferSafeRoute"
+              (pointsSelected)="onPointsSelectedFromMap($event)">
+            </app-map>
+          </div>
+
+          <!-- Widgets Bas : Incidents Récents + Activité Communautaire -->
+          <div class="sub-widgets-grid">
+            <div class="white-card">
+              <div class="widget-header">
+                <h3>Incidents récents</h3>
+                <span class="link-see-all">Voir tout &gt;</span>
+              </div>
+              <div class="incidents-list">
+                <div class="incident-item" *ngFor="let inc of recentIncidents">
+                  <div class="incident-icon-box">{{ inc.icon }}</div>
+                  <div class="incident-details">
+                    <h4>{{ inc.type }}</h4>
+                    <span>{{ inc.location }}</span>
+                  </div>
+                  <div class="incident-meta">
+                    <span class="badge-level" [ngClass]="inc.level === 'Très élevé' ? 'lvl-critical' : inc.level === 'Élevé' ? 'lvl-high' : 'lvl-mid'">
+                      {{ inc.level }}
+                    </span>
+                    <span class="incident-time">{{ inc.time }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="white-card">
+              <div class="widget-header">
+                <h3>Activité communautaire</h3>
+                <span class="select-chip">Cette semaine ⌄</span>
+              </div>
+              <div class="donut-chart-container">
+                <div class="donut-visual">
+                  <svg width="130" height="130" viewBox="0 0 42 42" class="donut-svg">
+                    <circle class="donut-ring" cx="21" cy="21" r="15.915" fill="transparent" stroke="#f1f5f9" stroke-width="5"></circle>
+                    <circle class="donut-segment seg-1" cx="21" cy="21" r="15.915" fill="transparent" stroke="#ef4444" stroke-width="5" stroke-dasharray="45 55" stroke-dashoffset="25"></circle>
+                    <circle class="donut-segment seg-2" cx="21" cy="21" r="15.915" fill="transparent" stroke="#f59e0b" stroke-width="5" stroke-dasharray="20 80" stroke-dashoffset="80"></circle>
+                    <circle class="donut-segment seg-3" cx="21" cy="21" r="15.915" fill="transparent" stroke="#10b981" stroke-width="5" stroke-dasharray="15 85" stroke-dashoffset="60"></circle>
+                    <circle class="donut-segment seg-4" cx="21" cy="21" r="15.915" fill="transparent" stroke="#3b82f6" stroke-width="5" stroke-dasharray="20 80" stroke-dashoffset="45"></circle>
+                  </svg>
+                  <div class="donut-center-text">
+                    <strong>245</strong>
+                    <span>Signalements</span>
+                  </div>
+                </div>
+                <div class="donut-legend">
+                  <div class="legend-row"><span class="leg-dot bg-red"></span> Accidents <strong class="leg-val">45%</strong></div>
+                  <div class="legend-row"><span class="leg-dot bg-orange"></span> Éclairage <strong class="leg-val">20%</strong></div>
+                  <div class="legend-row"><span class="leg-dot bg-green"></span> Obstacles <strong class="leg-val">15%</strong></div>
+                  <div class="legend-row"><span class="leg-dot bg-blue"></span> Travaux <strong class="leg-val">12%</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLONNE DROITE : Panneau Google Maps Navigation Exact -->
+        <aside class="right-column">
+          
+          <!-- FICHE LIEU DÉTAILLÉE STYLE GOOGLE MAPS -->
+          <div class="white-card place-card" *ngIf="showPlaceDetails && selectedPlace">
+            <div class="place-photo-container">
+              <img [src]="selectedPlace.photoUrl" (error)="onImageError($event, 'place')" alt="Photo lieu" class="place-photo" />
+              <button class="btn-close-place" (click)="showPlaceDetails = false" title="Fermer la fiche lieu">✕</button>
+            </div>
+
+            <div class="place-body">
+              <h2 class="place-name">{{ selectedPlace.title }}</h2>
+              <div class="place-rating-row">
+                <span class="rating-number">{{ selectedPlace.rating.toFixed(1) }}</span>
+                <span class="stars">★★★★★</span>
+                <span class="reviews-count">({{ selectedPlace.reviewsCount }})</span>
+                <span class="place-category">• {{ selectedPlace.category }}</span>
+              </div>
+
+              <!-- Boutons Actions Google Maps -->
+              <div class="place-quick-actions">
+                <button class="btn-gaction active" (click)="setAsDestinationAndSearch(selectedPlace)" title="Calculer l'itinéraire vers ce lieu">
+                  <span class="action-ico">🧭</span>
+                  <span>Itinéraires</span>
+                </button>
+                <button class="btn-gaction" (click)="saveCurrentToFavorites()" title="Enregistrer dans les favoris">
+                  <span class="action-ico">⭐</span>
+                  <span>Enregistrer</span>
+                </button>
+                <button class="btn-gaction" (click)="showToast('Recherche de lieux à proximité...')">
+                  <span class="action-ico">📍</span>
+                  <span>À proximité</span>
+                </button>
+                <button class="btn-gaction" (click)="showToast('Lien copié dans le presse-papier !')">
+                  <span class="action-ico">🔗</span>
+                  <span>Partager</span>
+                </button>
+              </div>
+
+              <!-- Informations de Contact & Plus Code -->
+              <div class="place-details-list">
+                <div class="detail-row">
+                  <span class="detail-icon">📍</span>
+                  <span>{{ selectedPlace.plusCode }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-icon">🏢</span>
+                  <span>Situé dans : Marbrerie Dridi / Ariana</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-icon">📞</span>
+                  <span class="phone-link">{{ selectedPlace.phone }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-icon">🕒</span>
+                  <span class="maps-hist-link" (click)="switchNav('historique')">Votre historique Maps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PLANIFICATEUR GOOGLE MAPS -->
+          <div class="white-card planner-card">
+            
+            <!-- ════ BARRE DE MODES DE TRANSPORT GOOGLE MAPS ════ -->
+            <div class="google-transport-bar">
+              <!-- 1. Voiture -->
+              <button
+                class="mode-pill"
+                [class.active]="activeMode === 'driving'"
+                (click)="selectTransportMode('driving')"
+                title="Itinéraire en voiture">
+                <span class="mode-icon">🚗</span>
+                <span class="mode-time">{{ modeDurations.driving }}</span>
+              </button>
+
+              <!-- 2. Moto -->
+              <button
+                class="mode-pill"
+                [class.active]="activeMode === 'motorcycle'"
+                (click)="selectTransportMode('motorcycle')"
+                title="Itinéraire à moto">
+                <span class="mode-icon">🛵</span>
+                <span class="mode-time">{{ modeDurations.motorcycle }}</span>
+              </button>
+
+              <!-- 3. Transports en commun -->
+              <button
+                class="mode-pill"
+                [class.active]="activeMode === 'transit'"
+                (click)="selectTransportMode('transit')"
+                title="Transports en commun">
+                <span class="mode-icon">🚌</span>
+                <span class="mode-time">{{ modeDurations.transit }}</span>
+              </button>
+
+              <!-- 4. À pied -->
+              <button
+                class="mode-pill"
+                [class.active]="activeMode === 'walking'"
+                (click)="selectTransportMode('walking')"
+                title="Itinéraire à pied">
+                <span class="mode-icon">🚶</span>
+                <span class="mode-time">{{ modeDurations.walking }}</span>
+              </button>
+
+              <!-- 5. À vélo -->
+              <button
+                class="mode-pill"
+                [class.active]="activeMode === 'bicycling'"
+                (click)="selectTransportMode('bicycling')"
+                title="Itinéraire à vélo">
+                <span class="mode-icon">🚲</span>
+                <span class="mode-time">{{ modeDurations.bicycling }}</span>
+              </button>
+            </div>
+
+            <!-- Champs Départ / Destination avec Swap Google Maps Premium -->
+            <div class="google-inputs-box">
+              
+              <!-- Départ -->
+              <div class="g-input-row" [class.focused]="startSuggestions.length > 0">
+                <div class="pin-indicator start-indicator">
+                  <span class="pin-dot"></span>
+                </div>
+                <div class="input-content">
+                  <label class="field-label">Départ</label>
+                  <input
+                    type="text"
+                    placeholder="Votre position actuelle"
+                    [(ngModel)]="startQuery"
+                    (focus)="onStartSearchFocus()"
+                    (input)="onStartSearchChange()"
+                  />
+                </div>
+                <button
+                  class="btn-clear-field"
+                  *ngIf="startQuery && startQuery.length > 0"
+                  (click)="clearStartQuery()"
+                  title="Effacer le lieu de départ">
+                  ✕
+                </button>
+                <button
+                  class="btn-locate-small"
+                  [class.locating]="isLocating"
+                  (click)="locateMyPosition()"
+                  title="Détecter ma position GPS précise">
+                  <svg *ngIf="!isLocating" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="22" y1="12" x2="18" y2="12"/>
+                    <line x1="6" y1="12" x2="2" y2="12"/>
+                    <line x1="12" y1="6" x2="12" y2="2"/>
+                    <line x1="12" y1="22" x2="12" y2="18"/>
+                  </svg>
+                  <span *ngIf="isLocating" class="locating-spinner"></span>
+                </button>
+              </div>
+
+              <!-- Dropdown départ -->
+              <div class="search-dropdown smart-dropdown" *ngIf="startSuggestions.length > 0">
+                <div class="dropdown-header">📍 Lieu de départ</div>
+                <div class="search-dropdown-item" *ngFor="let s of startSuggestions" (click)="selectStartSuggestion(s)">
+                  <span class="drop-icon">{{ s.subtitle?.includes('football') ? '⚽' : s.subtitle?.includes('université') || s.subtitle?.includes('Campus') || s.display_name?.includes('ESPRIT') || s.display_name?.includes('INSAT') ? '🎓' : s.subtitle?.includes('Plage') || s.subtitle?.includes('Corniche') ? '🏖️' : s.subtitle?.includes('Lac') ? '💧' : '📍' }}</span>
+                  <div class="drop-info">
+                    <strong class="drop-title">{{ s.display_name.split(',')[0] }}</strong>
+                    <span class="drop-sub">{{ s.subtitle || s.display_name.split(',').slice(1,3).join(',') }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ligne de séparation avec Swap -->
+              <div class="g-swap-divider">
+                <div class="g-dash-line"></div>
+                <button class="btn-g-swap" (click)="swapLocations()" title="Inverser départ et destination">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                    <polyline points="17 14 12 9 7 14"/>
+                    <line x1="12" y1="9" x2="12" y2="21"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Destination -->
+              <div class="g-input-row" [class.focused]="endSuggestions.length > 0">
+                <div class="pin-indicator dest-indicator">
+                  <span class="dest-dot"></span>
+                </div>
+                <div class="input-content">
+                  <label class="field-label">Destination</label>
+                  <input
+                    type="text"
+                    placeholder="Où souhaitez-vous aller ?"
+                    [(ngModel)]="endQuery"
+                    (focus)="onEndSearchFocus()"
+                    (input)="onEndSearchChange()"
+                  />
+                </div>
+                <button
+                  class="btn-clear-field"
+                  *ngIf="endQuery && endQuery.length > 0"
+                  (click)="clearEndQuery()"
+                  title="Effacer la destination">
+                  ✕
+                </button>
+              </div>
+
+              <!-- Dropdown destination -->
+              <div class="search-dropdown smart-dropdown" *ngIf="endSuggestions.length > 0">
+                <div class="dropdown-header">🏁 Lieu d'arrivée (Destination)</div>
+                <div class="search-dropdown-item" *ngFor="let s of endSuggestions" (click)="selectEndSuggestion(s)">
+                  <span class="drop-icon">{{ s.subtitle?.includes('football') ? '⚽' : s.subtitle?.includes('université') || s.subtitle?.includes('Campus') || s.display_name?.includes('ESPRIT') || s.display_name?.includes('INSAT') ? '🎓' : s.subtitle?.includes('Plage') || s.subtitle?.includes('Corniche') ? '🏖️' : s.subtitle?.includes('Lac') ? '💧' : '🏁' }}</span>
+                  <div class="drop-info">
+                    <strong class="drop-title">{{ s.display_name.split(',')[0] }}</strong>
+                    <span class="drop-sub">{{ s.subtitle || s.display_name.split(',').slice(1,3).join(',') }}</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Filtres Intelligents SafeRoute (Google Maps & Waze Pro) -->
+            <div class="filter-matrix-header">
+              <span class="matrix-title">Options de conduite sécurisée</span>
+              <span class="matrix-badge">{{ (preferSafeRoute ? 1 : 0) + (avoidHighways ? 1 : 0) + (avoidNight ? 1 : 0) + (avoidTolls ? 1 : 0) }} actif(s)</span>
+            </div>
+            <div class="filter-matrix-grid">
+              <!-- 1. Trajet Sécurisé -->
+              <button
+                type="button"
+                class="smart-filter-chip"
+                [class.active]="preferSafeRoute"
+                (click)="toggleFilter('safe')"
+                title="Évite les zones à fort risque d'accidents (Bab Saadoun, Ennasr 2)">
+                <span class="chip-ico">🛡️</span>
+                <div class="chip-text">
+                  <strong>Trajet Sécurisé</strong>
+                  <small>Évite les risques</small>
+                </div>
+                <span class="chip-check" *ngIf="preferSafeRoute">✓</span>
+              </button>
+
+              <!-- 2. Éviter autoroutes -->
+              <button
+                type="button"
+                class="smart-filter-chip"
+                [class.active]="avoidHighways"
+                (click)="toggleFilter('highways')"
+                title="Privilégie les routes nationales et urbaines (RN1/RN8) sans autoroute">
+                <span class="chip-ico">🚫</span>
+                <div class="chip-text">
+                  <strong>Sans autoroute</strong>
+                  <small>Routes nationales</small>
+                </div>
+                <span class="chip-check" *ngIf="avoidHighways">✓</span>
+              </button>
+
+              <!-- 3. Éclairage Nocturne -->
+              <button
+                type="button"
+                class="smart-filter-chip"
+                [class.active]="avoidNight"
+                (click)="toggleFilter('night')"
+                title="Privilégie les axes urbains à éclairage public garanti et vidéosurveillance">
+                <span class="chip-ico">💡</span>
+                <div class="chip-text">
+                  <strong>Mode Nuit</strong>
+                  <small>Rues éclairées</small>
+                </div>
+                <span class="chip-check" *ngIf="avoidNight">✓</span>
+              </button>
+
+              <!-- 4. Sans Péage -->
+              <button
+                type="button"
+                class="smart-filter-chip"
+                [class.active]="avoidTolls"
+                (click)="toggleFilter('tolls')"
+                title="Contourne les gares de péage de Mornag, Sidi Thabet, etc.">
+                <span class="chip-ico">💰</span>
+                <div class="chip-text">
+                  <strong>Sans Péage</strong>
+                  <small>0 frais de péage</small>
+                </div>
+                <span class="chip-check" *ngIf="avoidTolls">✓</span>
+              </button>
+            </div>
+
+            <!-- Boutons d'Action Principaux -->
+            <div class="planner-actions">
+              <button class="btn-submit-route" [disabled]="isCalculating" (click)="searchSafeRoute()">
+                <span *ngIf="!isCalculating">Rechercher un itinéraire ➔</span>
+                <span *ngIf="isCalculating">Calcul de sécurité...</span>
+              </button>
+
+              <button class="btn-voice-guide-main" (click)="startVoiceGuidance()">
+                <span>🔊 Démarrer le Guidage GPS en direct</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- SUGGESTIONS D'ITINÉRAIRES (Style Google Maps Réel avec Évitement de Risque) -->
+          <div class="white-card suggestions-card">
+            <div class="card-title-row">
+              <h3>Itinéraires suggérés</h3>
+              <span class="badge-best">Meilleur choix</span>
+            </div>
+
+            <!-- Route 1 (Sécurisée : Contourne les dangers) -->
+            <div class="g-route-card active-route">
+              <div class="route-main-line">
+                <span class="route-mode-icon">
+                  {{ activeMode === 'walking' ? '🚶' : activeMode === 'motorcycle' ? '🛵' : activeMode === 'bicycling' ? '🚲' : '🚗' }}
+                </span>
+                <div class="route-info-col">
+                  <div class="route-header-row">
+                    <strong class="route-name">{{ primaryRoute?.summaryName || 'via Axe Sécurisé (Contourne les risques)' }}</strong>
+                    <div class="route-time-km">
+                      <span class="route-duration-green">{{ durationMin }} min</span>
+                      <span class="route-km">{{ distanceKm }} km</span>
+                    </div>
+                  </div>
+
+                  <!-- Jauge Visuelle de Sécurité SafeRoute (Créative & Mémorable) -->
+                  <div class="safety-score-box">
+                    <div class="safety-score-header">
+                      <span class="score-label">Indice de Sécurité Routière</span>
+                      <strong class="score-number">{{ primaryRoute?.safetyScore || 98 }}%</strong>
+                    </div>
+                    <div class="safety-meter-track">
+                      <div class="safety-meter-fill" [style.width.%]="primaryRoute?.safetyScore || 98"></div>
+                    </div>
+                  </div>
+
+                  <!-- Tags Dynamiques de l'Itinéraire -->
+                  <div class="route-tags-row">
+                    <span class="route-tag-pill tag-safe">🛡️ 100% Sécurisé</span>
+                    <span class="route-tag-pill tag-highway" *ngIf="avoidHighways">🚫 Hors Autoroute (RN)</span>
+                    <span class="route-tag-pill tag-night" *ngIf="avoidNight">💡 Éclairé 100%</span>
+                    <span class="route-tag-pill tag-tolls" *ngIf="avoidTolls">💰 Zéro Péage</span>
+                  </div>
+                  
+                  <div class="route-actions-row">
+                    <button class="link-details" (click)="toggleRouteDetails()">
+                      {{ showRouteDetails ? '▲ Masquer les détails' : 'Détails' }}
+                    </button>
+                    <button class="link-apercu" (click)="startVoiceGuidance()">
+                      Aperçu
+                    </button>
+                    <button class="link-voice-play" (click)="startVoiceGuidance()" title="Écouter le guidage Google Maps">
+                      🔊 Guidage Vocal
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- FEUILLE DE ROUTE DÉTAILLÉE PAS-À-PAS -->
+              <div class="route-steps-sheet" *ngIf="showRouteDetails">
+                <div class="sheet-header">
+                  <h4>Instructions vocales pas-à-pas</h4>
+                  <button class="btn-listen-all" (click)="startVoiceGuidance()">🔊 Tout écouter</button>
+                </div>
+                <div class="steps-timeline">
+                  <div class="step-card" *ngFor="let step of currentNavigationSteps; let i = index">
+                    <div class="step-left">
+                      <span class="step-ico">{{ step.icon === 'right' ? '↱' : step.icon === 'left' ? '↰' : step.icon === 'roundabout' ? '🔄' : step.icon === 'arrive' ? '🏁' : '⬆️' }}</span>
+                      <span class="step-connector"></span>
+                    </div>
+                    <div class="step-body">
+                      <p class="step-inst">{{ step.instruction }}</p>
+                      <span class="step-dist">{{ (step.distanceMeters / 1000).toFixed(1) }} km</span>
+                    </div>
+                    <button class="btn-step-sound" (click)="speakStep(step)" title="Écouter avec voix Google Maps">🔊</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bouton Ajouter aux Favoris -->
+              <div class="route-fav-footer">
+                <button class="btn-add-fav-bar" (click)="saveCurrentToFavorites()">
+                  ⭐ Enregistrer ce trajet dans mes Favoris
+                </button>
+              </div>
+            </div>
+
+            <!-- Routes Alternatives Dynamiques Réelles -->
+            <ng-container *ngIf="alternativeRoutes && alternativeRoutes.length > 0">
+              <div class="g-route-card alt-route" *ngFor="let alt of alternativeRoutes; let idx = index" (click)="showToast('Itinéraire alternatif #' + (idx + 1) + ' : ' + alt.summaryName)">
+                <div class="route-main-line">
+                  <span class="route-mode-icon">{{ (alt.safetyScore && alt.safetyScore < 75) ? '⚠️' : '🛣️' }}</span>
+                  <div class="route-info-col">
+                    <div class="route-header-row">
+                      <strong class="route-name">{{ alt.summaryName }}</strong>
+                      <div class="route-time-km">
+                        <span [ngClass]="(alt.safetyScore && alt.safetyScore < 75) ? 'route-duration-orange' : 'route-duration-gray'">{{ alt.durationMin }} min</span>
+                        <span class="route-km">{{ alt.distanceKm }} km</span>
+                      </div>
+                    </div>
+                    <div class="route-safety-badge-row">
+                      <span [ngClass]="(alt.safetyScore && alt.safetyScore < 75) ? 'badge-danger-tag' : 'route-safe-pill'">
+                        {{ (alt.safetyScore && alt.safetyScore < 75) ? '⚠️ Vitesse élevée (' + alt.safetyScore + '%)' : '🛣️ Route secondaire (' + (alt.safetyScore || 85) + '%)' }}
+                      </span>
+                      <span class="route-safe-sub">{{ alt.trafficStatus }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- Route Alternative de secours si aucune alternative OSRM -->
+            <div class="g-route-card alt-route" *ngIf="!alternativeRoutes || alternativeRoutes.length === 0" (click)="showToast('Itinéraire direct sélectionné : Attention, traverse Bab Saadoun.')">
+              <div class="route-main-line">
+                <span class="route-mode-icon">⚠️</span>
+                <div class="route-info-col">
+                  <div class="route-header-row">
+                    <strong class="route-name">via Bab Saadoun (Direct)</strong>
+                    <div class="route-time-km">
+                      <span class="route-duration-orange">18 min</span>
+                      <span class="route-km">7,2 km</span>
+                    </div>
+                  </div>
+                  <div class="route-safety-badge-row">
+                    <span class="badge-danger-tag">⚠️ Risque élevé (55%)</span>
+                    <span class="route-safe-sub">Traverse 2 zones à risque d'accidents</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bouton SOS d'Urgence -->
+          <div class="white-card sos-card">
+            <div class="sos-content">
+              <div class="sos-text">
+                <h3>Besoin d'aide immédiate ?</h3>
+                <p>Appuyez sur SOS pour alerter vos secours.</p>
+              </div>
+              <button class="big-sos-btn" (click)="triggerSOS()">
+                <span>SOS</span>
+              </button>
+            </div>
+          </div>
+
+        </aside>
+
+      </section>
+
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- VUE 2 : MES ITINÉRAIRES                                                  -->
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <div class="dashboard-body" *ngIf="currentNav === 'itineraires'">
+      <div class="page-title-row">
+        <div>
+          <h2>🛣️ Mes Itinéraires Enregistrés</h2>
+          <p>Consultez, visualisez et lancez vos trajets planifiés protégés par SafeRoute.</p>
+        </div>
+        <div class="header-action-group">
+          <button class="btn-clean-duplicates" *ngIf="itinerariesList.length > 1" (click)="cleanDuplicateItineraries()" title="Supprimer les doublons dans la liste">
+            🧹 Nettoyer les doublons
+          </button>
+          <button class="btn-primary-action" (click)="switchNav('dashboard')">
+            ➕ Planifier un trajet sur la carte
+          </button>
+        </div>
+      </div>
+
+      <!-- Barre de recherche rapide d'itinéraires -->
+      <div class="table-toolbar" *ngIf="itinerariesList.length > 0">
+        <div class="table-search-box">
+          <span class="toolbar-search-ico">🔍</span>
+          <input
+            type="text"
+            placeholder="Rechercher par nom, départ ou destination..."
+            [(ngModel)]="itinerarySearchQuery"
+          />
+          <button class="btn-clear-tb" *ngIf="itinerarySearchQuery" (click)="itinerarySearchQuery = ''">✕</button>
+        </div>
+        <div class="table-count-badge">
+          <span>{{ filteredItineraries.length }} trajet(s) disponible(s)</span>
+        </div>
+      </div>
+
+      <div class="data-table-card">
+        <div *ngIf="filteredItineraries.length === 0" class="empty-state">
+          <div class="empty-icon">🛣️</div>
+          <h3>{{ itinerarySearchQuery ? 'Aucun résultat trouvé' : 'Aucun itinéraire enregistré' }}</h3>
+          <p>{{ itinerarySearchQuery ? 'Aucun trajet ne correspond à votre recherche "' + itinerarySearchQuery + '".' : 'Planifiez un trajet sur la carte interactive et cliquez sur Enregistrer pour le retrouver ici à tout moment.' }}</p>
+          <button class="btn-primary-action" (click)="switchNav('dashboard')">➕ Planifier un trajet</button>
+        </div>
+
+        <table class="custom-table" *ngIf="filteredItineraries.length > 0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom du Trajet</th>
+              <th>Départ</th>
+              <th>Destination</th>
+              <th>Distance</th>
+              <th>Durée</th>
+              <th>Sécurité</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let itin of filteredItineraries">
+              <td><span class="table-id-tag">#{{ itin.id }}</span></td>
+              <td><strong class="table-name">{{ itin.name }}</strong></td>
+              <td>
+                <div class="table-loc-cell">
+                  <span class="cell-loc-dot dot-blue"></span>
+                  <span>{{ formatAddressName(itin.startLocation) }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="table-loc-cell">
+                  <span class="cell-loc-dot dot-red"></span>
+                  <span>{{ formatAddressName(itin.endLocation) }}</span>
+                </div>
+              </td>
+              <td><span class="badge-km">{{ itin.distance }} km</span></td>
+              <td><span class="badge-time">{{ itin.duration }} min</span></td>
+              <td><span class="badge-safe">🛡️ 100% Sécurisé</span></td>
+              <td class="table-actions">
+                <button class="btn-tbl btn-view" (click)="viewItineraryOnMap(itin)" title="Tracer sur la carte et lancer le GPS">
+                  🧭 Voir & Lancer
+                </button>
+                <button class="btn-tbl btn-del" (click)="deleteItinerary(itin.id!)" title="Supprimer cet itinéraire">
+                  🗑️
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- VUE 3 : MES FAVORIS (Google Maps Saved Places Style)                     -->
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <div class="dashboard-body" *ngIf="currentNav === 'favoris'">
+      <div class="page-title-row">
+        <div>
+          <h2>⭐ Mes Trajets & Lieux Favoris</h2>
+          <p>Retrouvez vos destinations préférées pour démarrer votre itinéraire en 1 clic.</p>
+        </div>
+        <button class="btn-primary-action" (click)="switchNav('dashboard')">
+          ➕ Ajouter un favori depuis la carte
+        </button>
+      </div>
+
+      <div class="cards-grid">
+        <div *ngIf="favoritesList.length === 0" class="empty-state">
+          <div class="empty-icon">⭐</div>
+          <h3>Aucun favori enregistré</h3>
+          <p>Créez un itinéraire sur la carte et cliquez sur "⭐ Enregistrer ce trajet" pour y accéder rapidement.</p>
+          <button class="btn-primary-action" (click)="switchNav('dashboard')">➕ Choisir un favori sur la carte</button>
+        </div>
+
+        <div class="fav-card" *ngFor="let fav of favoritesList">
+          <div class="fav-card-image-header">
+            <img [src]="getFavoriteDetails(fav).photoUrl" (error)="onImageError($event, 'fav')" [alt]="getFavoriteDetails(fav).title" class="fav-thumb" />
+            <span class="fav-badge-star">⭐ Favori</span>
+          </div>
+          <div class="fav-card-content">
+            <div class="fav-category-tag">{{ getFavoriteDetails(fav).category }}</div>
+            <h3 class="fav-title">{{ getFavoriteDetails(fav).title }}</h3>
+            <p class="fav-path-sub">
+              <span>{{ formatAddressName(getFavoriteDetails(fav).from) }}</span>
+              <span class="fav-path-arrow">➔</span>
+              <span>{{ formatAddressName(getFavoriteDetails(fav).to) }}</span>
+            </p>
+            <div class="fav-meta-row">
+              <span class="fav-dist">📏 {{ getFavoriteDetails(fav).dist }} km</span>
+              <span class="fav-time">⏱️ {{ getFavoriteDetails(fav).dur }} min</span>
+              <span class="fav-risk">🛡️ Risque faible</span>
+            </div>
+          </div>
+          <div class="fav-card-footer">
+            <button class="btn-primary-sm" (click)="startFavoriteTrip(fav)">
+              🧭 Démarrer ce trajet
+            </button>
+            <button class="btn-del-sm" (click)="deleteFavorite(fav.id!)" title="Supprimer des favoris">
+              🗑️
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <!-- VUE 4 : HISTORIQUE DES DÉPLACEMENTS (Google Maps Timeline Style)          -->
+    <!-- ════════════════════════════════════════════════════════════════════════ -->
+    <div class="dashboard-body" *ngIf="currentNav === 'historique'">
+      <div class="page-title-row">
+        <div>
+          <h2>🕒 Historique des Déplacements</h2>
+          <p>Journal de vos trajets récents avec durées et dates de passage.</p>
+        </div>
+        <button class="btn-primary-action" (click)="switchNav('dashboard')">
+          🗺️ Retour à la carte
+        </button>
+      </div>
+
+      <div class="history-timeline-container">
+        <div *ngIf="historyList.length === 0" class="empty-state">
+          <div class="empty-icon">🕒</div>
+          <h3>Aucun déplacement enregistré</h3>
+          <p>Planifiez un itinéraire sur la carte et lancez le guidage GPS pour enregistrer vos trajets ici.</p>
+          <button class="btn-primary-action" (click)="switchNav('dashboard')">➕ Planifier un trajet</button>
+        </div>
+
+        <div class="history-card" *ngFor="let h of historyList; let i = index">
+          <div class="history-mode-avatar">
+            <span>🚗</span>
+            <div class="hist-index-dot">{{ i + 1 }}</div>
+          </div>
+          <div class="history-main-info">
+            <div class="history-title-row">
+              <h4>
+                <span class="hist-from">{{ formatAddressName(getHistoryWithDetails(h).from) }}</span>
+                <span class="hist-arrow"> ➔ </span>
+                <span class="hist-to">{{ formatAddressName(getHistoryWithDetails(h).to) }}</span>
+              </h4>
+              <span class="history-date">📅 {{ h.traveledAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            <div class="history-chips-row">
+              <span class="chip-duration">⏱️ {{ getHistoryWithDetails(h).dur }} min</span>
+              <span class="chip-dist" *ngIf="getHistoryWithDetails(h).dist > 0">📏 {{ getHistoryWithDetails(h).dist }} km</span>
+              <span class="chip-safe">🛡️ Trajet sécurisé</span>
+              <span class="chip-mode">🚗 En voiture</span>
+            </div>
+          </div>
+          <div class="history-actions">
+            <button class="btn-repeat-trip" (click)="replayHistoryTrip(h)" title="Refaire ce trajet">
+              🔄 Refaire
+            </button>
+            <button class="btn-del-icon" (click)="deleteHistoryItem(h.id!)" title="Supprimer de l'historique">
+              🗑️
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>

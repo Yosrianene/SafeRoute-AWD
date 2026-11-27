@@ -1,0 +1,550 @@
+/* ══════════════════════════════════════════════════════════════════════════ */
+/*  MAP COMPONENT – GOOGLE MAPS EXACT STYLE                                   */
+/* ══════════════════════════════════════════════════════════════════════════ */
+
+/* Force Leaflet attribution bar au style Google Maps */
+:host ::ng-deep .leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(4px);
+  border-radius: 2px 0 0 0;
+  padding: 2px 6px;
+  color: #666;
+  border: none;
+}
+
+:host ::ng-deep .leaflet-control-attribution a {
+  color: #1a73e8;
+}
+
+/* Supprimer le logo Leaflet */
+:host ::ng-deep .leaflet-control-attribution::before {
+  display: none !important;
+}
+
+.map-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  background: #e8eaed; /* Fond gris Google Maps pendant le chargement */
+}
+
+.map-container {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* BANNIÈRE GUIDAGE GPS – STYLE GOOGLE MAPS NAVIGATION                        */
+/* ══════════════════════════════════════════════════════════════════════════ */
+.gps-navigation-banner {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 70px;
+  background: #202124; /* Google Maps dark nav bar */
+  color: white;
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  z-index: 1000;
+  min-height: 72px;
+}
+
+.nav-maneuver-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: #1a73e8; /* Bleu Google Maps */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 900;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.5);
+}
+
+.nav-instruction-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-distance-text {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+  color: #ffffff;
+  font-family: 'Google Sans', 'Roboto', sans-serif;
+}
+
+.nav-instruction-text {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #bdc1c6;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-remaining-info {
+  font-size: 0.72rem;
+  color: #80868b;
+  margin-top: 4px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-controls-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.nav-voice-btn,
+.nav-close-btn,
+.nav-next-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: white;
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.nav-voice-btn:hover,
+.nav-next-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.nav-voice-btn.muted {
+  background: rgba(234, 67, 53, 0.75);
+  border-color: rgba(234, 67, 53, 0.4);
+}
+
+.nav-close-btn {
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1rem;
+}
+
+.nav-close-btn:hover {
+  background: rgba(234, 67, 53, 0.75);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* BOUTON FLOTTANT "DÉMARRER GPS" – STYLE GOOGLE MAPS                         */
+/* ══════════════════════════════════════════════════════════════════════════ */
+.start-gps-floating-btn {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a73e8; /* Bleu Google Maps */
+  color: white;
+  border: none;
+  padding: 14px 28px;
+  border-radius: 24px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(26, 115, 232, 0.5);
+  z-index: 400;
+  transition: all 0.2s;
+  letter-spacing: 0.01em;
+}
+
+.start-gps-floating-btn:hover {
+  background: #1557b0;
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 8px 24px rgba(26, 115, 232, 0.55);
+}
+
+.start-gps-floating-btn .btn-icon {
+  font-size: 1.1rem;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* BADGE TEMPS / DISTANCE (STYLE CARTE GOOGLE MAPS)                           */
+/* ══════════════════════════════════════════════════════════════════════════ */
+.gmap-floating-tag {
+  position: absolute;
+  /* Sera centré via JS ou position relative à la polyline */
+  top: 48%;
+  left: 52%;
+  z-index: 400;
+  background: white;
+  color: #202124;
+  padding: 7px 13px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  gap: 1px;
+  min-width: 80px;
+}
+
+.gmap-floating-tag::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 6px solid white;
+  border-bottom: none;
+}
+
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #202124;
+  font-family: 'Google Sans', 'Roboto', sans-serif;
+}
+
+.tag-dist {
+  font-size: 0.75rem;
+  color: #5f6368;
+  font-weight: 500;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* CONTRÔLES CARTE – IDENTIQUES GOOGLE MAPS (droite)                          */
+/* ══════════════════════════════════════════════════════════════════════════ */
+.map-floating-controls {
+  position: absolute;
+  right: 14px;
+  bottom: 110px;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zoom-group {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.map-ctrl-btn {
+  width: 40px;
+  height: 40px;
+  background: white;
+  border: none;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: #666;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-weight: 500;
+}
+
+.zoom-group .map-ctrl-btn {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.zoom-group .map-ctrl-btn:first-child {
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.map-ctrl-btn:hover {
+  background: #f5f5f5;
+  color: #202124;
+}
+
+.locate-btn {
+  background: white;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.locate-btn:hover {
+  background: #f5f5f5;
+  color: #1a73e8;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* BOUTON CALQUES (bas gauche) – STYLE GOOGLE MAPS                            */
+/* ══════════════════════════════════════════════════════════════════════════ */
+.layer-switcher-btn {
+  position: absolute;
+  bottom: 24px;
+  left: 14px;
+  background: white;
+  border: none;
+  border-radius: 4px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 68px;
+  transition: box-shadow 0.2s;
+}
+
+.layer-switcher-btn:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.layer-preview-thumbnail {
+  width: 68px;
+  height: 50px;
+  background: linear-gradient(135deg, #34a853 0%, #0f9d58 50%, #1a73e8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Quand on est en mode satellite → montrer icône plan */
+.layer-preview-thumbnail.is-sat {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #2c3e50 100%);
+}
+
+/* Pseudo-image "carte" dans la miniature */
+.layer-preview-thumbnail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 8px,
+    rgba(255,255,255,0.1) 8px,
+    rgba(255,255,255,0.1) 9px
+  ),
+  repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 12px,
+    rgba(255,255,255,0.1) 12px,
+    rgba(255,255,255,0.1) 13px
+  );
+}
+
+.layer-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #202124;
+  padding: 4px 0;
+  letter-spacing: 0.01em;
+  font-family: 'Roboto', sans-serif;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* MARQUEURS PIN GOOGLE MAPS                                                   */
+/* ══════════════════════════════════════════════════════════════════════════ */
+:host ::ng-deep .gmap-pin-container {
+  background: transparent;
+  border: none;
+}
+
+:host ::ng-deep .gmap-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Marqueur départ : cercle bleu avec point central (style Google Maps) */
+:host ::ng-deep .gmap-start {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #1a73e8;
+  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.5), 0 0 0 4px rgba(26, 115, 232, 0.15);
+}
+
+:host ::ng-deep .gmap-inner-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1a73e8;
+}
+
+/* Marqueur destination : pin rouge Google Maps authentique */
+:host ::ng-deep .gmap-dest {
+  width: 28px;
+  height: 36px;
+  background: #ea4335;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid white;
+  box-shadow: 0 4px 12px rgba(234, 67, 53, 0.5);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:host ::ng-deep .gmap-dest::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  transform: rotate(45deg);
+}
+
+:host ::ng-deep .gmap-dest-flag {
+  display: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* CURSEUR GPS ANIMÉ (marqueur de navigation)                                  */
+/* ══════════════════════════════════════════════════════════════════════════ */
+:host ::ng-deep .gps-cursor-icon {
+  background: transparent;
+  border: none;
+}
+
+:host ::ng-deep .gps-moving-dot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+:host ::ng-deep .dot-core {
+  font-size: 26px;
+  z-index: 2;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
+  position: relative;
+}
+
+:host ::ng-deep .pulse-ring {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(26, 115, 232, 0.2);
+  border: 2px solid rgba(26, 115, 232, 0.4);
+  animation: pulseGps 1.8s ease-out infinite;
+  z-index: 1;
+}
+
+@keyframes pulseGps {
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* ZONES À RISQUE – STYLE ÉPURÉ                                               */
+/* ══════════════════════════════════════════════════════════════════════════ */
+:host ::ng-deep .risk-pulse {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  opacity: 0.9;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* POPUPS LEAFLET – STYLE GOOGLE MAPS                                          */
+/* ══════════════════════════════════════════════════════════════════════════ */
+:host ::ng-deep .leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  font-family: 'Roboto', 'Google Sans', sans-serif;
+  font-size: 0.85rem;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+}
+
+:host ::ng-deep .leaflet-popup-content {
+  margin: 10px 14px;
+  line-height: 1.5;
+  color: #202124;
+}
+
+:host ::ng-deep .leaflet-popup-tip {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+:host ::ng-deep .leaflet-popup-close-button {
+  color: #5f6368 !important;
+  font-size: 18px !important;
+  padding: 4px 6px !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* ANIMATIONS                                                                  */
+/* ══════════════════════════════════════════════════════════════════════════ */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-down {
+  animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* TUILES LEAFLET – TRANSITION DOUCE                                           */
+/* ══════════════════════════════════════════════════════════════════════════ */
+:host ::ng-deep .leaflet-tile {
+  transition: opacity 0.2s;
+}
+
+/* Transition fluide du marqueur GPS (animation position) */
+:host ::ng-deep .gps-cursor-icon {
+  transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+:host ::ng-deep .leaflet-marker-icon {
+  transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+:host ::ng-deep .leaflet-container {
+  font-family: 'Roboto', 'Google Sans', -apple-system, sans-serif;
+  background: #e8eaed;
+}
