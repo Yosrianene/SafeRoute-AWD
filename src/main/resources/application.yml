@@ -27,6 +27,18 @@ spring:
   # ─── Spring Cloud Gateway (Séance 5 : Routage vers les microservices) ────
   cloud:
     gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
       routes:
         # 1. User Service (MS1 - Foued)
         - id: user-service
@@ -110,6 +122,10 @@ management:
     web:
       exposure:
         include: health,info,metrics,gateway
+      cors:
+        allowed-origins: "*"
+        allowed-methods: "GET,OPTIONS"
+        allowed-headers: "*"
   endpoint:
     health:
       show-details: always
