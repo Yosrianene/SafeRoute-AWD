@@ -209,12 +209,19 @@ public class UserController {
 
 	// =====================  Contacts d'urgence  =====================
 
-	@Operation(summary = "Contacts d'urgence d'un utilisateur", description = "{id} = keycloakId. 403 si l'appelant est bloqué.")
+	@Operation(summary = "Contacts d'urgence d'un utilisateur", description = "{id} = keycloakId. Autorisé : le propriétaire ou un ADMIN (403 sinon, 404 si l'utilisateur n'existe pas).")
 	@GetMapping("/{id}/contacts")
 	public List<ContactResponse> getContacts(
 			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
+			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
 			@PathVariable String id) {
+		// TODO (séance 6) : MS4 (SoS) appellera cet endpoint via OpenFeign (lb://user-service)
+		// en transmettant les en-têtes ; en séance 8, avec le JWT Keycloak.
 		requireCallerNotBlocked(uid);
+		if (!isAdmin(role) && !id.equals(uid)) {
+			throw error(HttpStatus.FORBIDDEN, "Vous ne pouvez consulter que vos propres contacts");
+		}
+		findOr404(id);
 		return contactRepository.findByUserKeycloakId(id).stream().map(ContactResponse::from).toList();
 	}
 

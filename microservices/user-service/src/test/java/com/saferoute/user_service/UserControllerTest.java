@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -108,5 +109,74 @@ class UserControllerTest {
 		mockMvc.perform(get("/api/users/me").header("X-User-Id", uid))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.keycloakId").value(uid));
+	}
+
+	@Test
+	void contacts_proprietaire_200_autre_utilisateur_403_admin_200_inconnu_404() throws Exception {
+		String uid = newUid();
+		register(uid);
+
+		// Le propriétaire voit ses contacts
+		mockMvc.perform(get("/api/users/{id}/contacts", uid).header("X-User-Id", uid))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$").isArray());
+
+		// Un autre utilisateur est refusé
+		mockMvc.perform(get("/api/users/{id}/contacts", uid).header("X-User-Id", "autre-user"))
+				.andExpect(status().isForbidden());
+
+		// Un admin peut les voir
+		mockMvc.perform(get("/api/users/{id}/contacts", uid)
+						.header("X-User-Id", "admin-test")
+						.header("X-User-Role", "ADMIN"))
+				.andExpect(status().isOk());
+
+		// Utilisateur inconnu : 404 pour un admin
+		mockMvc.perform(get("/api/users/{id}/contacts", "inconnu-xyz")
+						.header("X-User-Id", "admin-test")
+						.header("X-User-Role", "ADMIN"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void ajouter_un_contact_201_sans_nom_400_puis_supprimer_204() throws Exception {
+		String uid = newUid();
+		register(uid);
+
+		// Ajout valide : 201
+		mockMvc.perform(post("/api/users/me/contacts")
+						.header("X-User-Id", uid)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"Ali\",\"phone\":\"20123456\",\"relation\":\"Frere\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.name").value("Ali"))
+				.andExpect(jsonPath("$.phone").value("20123456"));
+
+		// Sans nom : 400
+		mockMvc.perform(post("/api/users/me/contacts")
+						.header("X-User-Id", uid)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"phone\":\"20123456\"}"))
+				.andExpect(status().isBadRequest());
+
+		// Le contact apparait dans la liste du propriétaire
+		mockMvc.perform(get("/api/users/{id}/contacts", uid).header("X-User-Id", uid))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1));
+
+		// Suppression d'un contact inexistant : 404
+		mockMvc.perform(delete("/api/users/me/contacts/{contactId}", 999999L).header("X-User-Id", uid))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void page_accueil_200_avec_role_et_nombre_de_contacts() throws Exception {
+		String uid = newUid();
+		register(uid);
+
+		mockMvc.perform(get("/api/users/me/home").header("X-User-Id", uid))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.role").value("USER"))
+				.andExpect(jsonPath("$.emergencyContactCount").value(0));
 	}
 }
