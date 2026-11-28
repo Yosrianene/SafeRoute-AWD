@@ -15,38 +15,36 @@ import com.saferoute.user_service.model.UserStatus;
 import com.saferoute.user_service.repository.EmergencyContactRepository;
 import com.saferoute.user_service.repository.UserProfileRepository;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * API REST des utilisateurs : inscription, profil (/me), rôles, blocage et contacts d'urgence.
- * Pas encore de Spring Security : l'identité est simulée par les en-têtes X-User-Id et X-User-Role.
+ * Séance 8 (Keycloak) : l'identité vient du token JWT.
+ *   - jwt.getSubject() = keycloakId de l'appelant
+ *   - le rôle (USER / ADMIN) est lu dans le claim realm_access.roles du token
  */
 @RestController
 @RequestMapping("/api/users")
 @Tag(name = "Utilisateurs", description = "Profils, rôles, blocage et contacts d'urgence")
 public class UserController {
-
-	// TODO (séance 8 Keycloak) : X-User-Id sera remplacé par jwt.getSubject()
-	private static final String UID_DOC = "keycloakId de l'appelant (simulé). Séance 8 : remplacé par jwt.getSubject()";
-	// TODO (séance 8 Keycloak) : X-User-Role sera remplacé par le rôle lu dans le token
-	private static final String ROLE_DOC = "Rôle de l'appelant : USER ou ADMIN (simulé). Séance 8 : remplacé par le rôle du token";
 
 	private final UserProfileRepository userRepository;
 	private final EmergencyContactRepository contactRepository;
@@ -59,12 +57,13 @@ public class UserController {
 
 	// =====================  Inscription et administration  =====================
 
-	@Operation(summary = "Inscription d'un citoyen (public)",
-			description = "Crée le profil de l'appelant (X-User-Id). Rôle USER, statut ACTIVE. 409 si le profil ou l'email existe déjà.")
+	@Operation(summary = "Inscription du citoyen connecté (token requis)",
+			description = "Crée le profil local de l'utilisateur authentifié (keycloakId = sub du token). Rôle USER, statut ACTIVE. 409 si le profil ou l'email existe déjà.")
 	@PostMapping("/register")
 	public ResponseEntity<UserResponse> register(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
+			@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody RegisterRequest request) {
+		String uid = jwt.getSubject();
 		if (userRepository.existsByKeycloakId(uid)) {
 			throw error(HttpStatus.CONFLICT, "Un profil existe déjà pour l'utilisateur " + uid);
 		}
@@ -87,9 +86,9 @@ public class UserController {
 	@Operation(summary = "Ajouter un utilisateur (ADMIN)", description = "201 si créé, 409 si le keycloakId ou l'email existe déjà.")
 	@PostMapping
 	public ResponseEntity<UserResponse> createUser(
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
+			@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody CreateUserRequest request) {
-		requireAdmin(role);
+		requireAdmin(roleOf(jwt));
 		if (userRepository.existsByKeycloakId(request.keycloakId())) {
 			throw error(HttpStatus.CONFLICT, "Un profil existe déjà pour l'utilisateur " + request.keycloakId());
 		}
@@ -110,9 +109,9 @@ public class UserController {
 	@Operation(summary = "Lister les profils (ADMIN)", description = "Filtre optionnel : ?status=ACTIVE ou ?status=BLOCKED")
 	@GetMapping
 	public List<UserResponse> getAll(
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
-			@Parameter(description = "Filtre optionnel sur le statut") @RequestParam(required = false) UserStatus status) {
-		requireAdmin(role);
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(required = false) UserStatus status) {
+		requireAdmin(roleOf(jwt));
 		List<UserProfile> users = (status == null) ? userRepository.findAll() : userRepository.findByStatus(status);
 		return users.stream().map(UserResponse::from).toList();
 	}
@@ -120,10 +119,10 @@ public class UserController {
 	@Operation(summary = "Voir un profil", description = "ADMIN : n'importe quel profil. USER : seulement le sien (403 sinon). {id} = keycloakId.")
 	@GetMapping("/{id}")
 	public UserResponse getById(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
+			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id) {
-		if (!isAdmin(role)) {
+		String uid = jwt.getSubject();
+		if (!isAdmin(roleOf(jwt))) {
 			if (!id.equals(uid)) {
 				throw error(HttpStatus.FORBIDDEN, "Vous ne pouvez consulter que votre propre profil");
 			}
@@ -135,11 +134,10 @@ public class UserController {
 	@Operation(summary = "Bloquer un utilisateur (ADMIN)", description = "Passe le statut à BLOCKED. Un admin ne peut pas se bloquer lui-même (400).")
 	@PutMapping("/{id}/block")
 	public UserResponse block(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
+			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id) {
-		requireAdmin(role);
-		if (id.equals(uid)) {
+		requireAdmin(roleOf(jwt));
+		if (id.equals(jwt.getSubject())) {
 			throw error(HttpStatus.BAD_REQUEST, "Un administrateur ne peut pas se bloquer lui-même");
 		}
 		UserProfile profile = findOr404(id);
@@ -150,9 +148,9 @@ public class UserController {
 	@Operation(summary = "Débloquer un utilisateur (ADMIN)", description = "Passe le statut à ACTIVE.")
 	@PutMapping("/{id}/unblock")
 	public UserResponse unblock(
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
+			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id) {
-		requireAdmin(role);
+		requireAdmin(roleOf(jwt));
 		UserProfile profile = findOr404(id);
 		profile.setStatus(UserStatus.ACTIVE);
 		return UserResponse.from(userRepository.save(profile));
@@ -161,10 +159,10 @@ public class UserController {
 	@Operation(summary = "Changer le rôle d'un utilisateur (ADMIN)", description = "Corps : {\"role\":\"ADMIN\"} ou {\"role\":\"USER\"}")
 	@PutMapping("/{id}/role")
 	public UserResponse changeRole(
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
+			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id,
 			@Valid @RequestBody RoleRequest request) {
-		requireAdmin(role);
+		requireAdmin(roleOf(jwt));
 		UserProfile profile = findOr404(id);
 		profile.setRole(request.role());
 		return UserResponse.from(userRepository.save(profile));
@@ -174,16 +172,16 @@ public class UserController {
 
 	@Operation(summary = "Mon profil", description = "Crée le profil s'il n'existe pas. 403 si le compte est bloqué.")
 	@GetMapping("/me")
-	public UserResponse getMe(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid) {
-		return UserResponse.from(currentActiveUser(uid));
+	public UserResponse getMe(@AuthenticationPrincipal Jwt jwt) {
+		return UserResponse.from(currentActiveUser(jwt.getSubject()));
 	}
 
 	@Operation(summary = "Modifier mon profil", description = "403 si le compte est bloqué, 409 si l'email appartient à un autre utilisateur.")
 	@PutMapping("/me")
 	public UserResponse updateMe(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
+			@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody UpdateProfileRequest request) {
+		String uid = jwt.getSubject();
 		UserProfile profile = currentActiveUser(uid);
 		if (request.email() != null && userRepository.existsByEmailAndKeycloakIdNot(request.email(), uid)) {
 			throw error(HttpStatus.CONFLICT, "Cet email est déjà utilisé : " + request.email());
@@ -199,8 +197,8 @@ public class UserController {
 
 	@Operation(summary = "Page d'accueil", description = "Prénom, ville, mode préféré, nuit, rôle et nombre de contacts d'urgence. 403 si bloqué.")
 	@GetMapping("/me/home")
-	public HomeResponse home(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid) {
+	public HomeResponse home(@AuthenticationPrincipal Jwt jwt) {
+		String uid = jwt.getSubject();
 		UserProfile profile = currentActiveUser(uid);
 		long contacts = contactRepository.countByUserKeycloakId(uid);
 		return new HomeResponse(profile.getFirstName(), profile.getCity(), profile.getPreferredMode(),
@@ -212,13 +210,12 @@ public class UserController {
 	@Operation(summary = "Contacts d'urgence d'un utilisateur", description = "{id} = keycloakId. Autorisé : le propriétaire ou un ADMIN (403 sinon, 404 si l'utilisateur n'existe pas).")
 	@GetMapping("/{id}/contacts")
 	public List<ContactResponse> getContacts(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
-			@Parameter(description = ROLE_DOC) @RequestHeader(value = "X-User-Role", defaultValue = "USER") String role,
+			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id) {
-		// TODO (séance 6) : MS4 (SoS) appellera cet endpoint via OpenFeign (lb://user-service)
-		// en transmettant les en-têtes ; en séance 8, avec le JWT Keycloak.
+		// TODO (séance 6) : MS4 (SoS) appellera cet endpoint via OpenFeign (lb://user-service) en transmettant le token JWT.
+		String uid = jwt.getSubject();
 		requireCallerNotBlocked(uid);
-		if (!isAdmin(role) && !id.equals(uid)) {
+		if (!isAdmin(roleOf(jwt)) && !id.equals(uid)) {
 			throw error(HttpStatus.FORBIDDEN, "Vous ne pouvez consulter que vos propres contacts");
 		}
 		findOr404(id);
@@ -228,9 +225,9 @@ public class UserController {
 	@Operation(summary = "Ajouter un contact d'urgence", description = "201 si créé, 400 si name ou phone manque, 403 si bloqué.")
 	@PostMapping("/me/contacts")
 	public ResponseEntity<ContactResponse> addContact(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
+			@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody ContactRequest request) {
-		UserProfile profile = currentActiveUser(uid);
+		UserProfile profile = currentActiveUser(jwt.getSubject());
 		EmergencyContact contact = new EmergencyContact();
 		contact.setName(request.name());
 		contact.setPhone(request.phone());
@@ -242,8 +239,9 @@ public class UserController {
 	@Operation(summary = "Supprimer un de mes contacts", description = "204 si supprimé, 404 si absent ou pas à moi, 403 si bloqué.")
 	@DeleteMapping("/me/contacts/{contactId}")
 	public ResponseEntity<Void> deleteContact(
-			@Parameter(description = UID_DOC) @RequestHeader(value = "X-User-Id", defaultValue = "demo-user") String uid,
+			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable Long contactId) {
+		String uid = jwt.getSubject();
 		requireCallerNotBlocked(uid);
 		EmergencyContact contact = contactRepository.findById(contactId).orElse(null);
 		if (contact == null || !contact.getUser().getKeycloakId().equals(uid)) {
@@ -255,14 +253,24 @@ public class UserController {
 
 	// =====================  Méthodes utilitaires  =====================
 
-	// TODO (séance 8 Keycloak) : le rôle viendra du JWT au lieu de l'en-tête X-User-Role
+	// Lit le rôle dans le token : "ADMIN" si realm_access.roles contient "ADMIN", sinon "USER"
+	private String roleOf(Jwt jwt) {
+		Object realmAccess = jwt.getClaim("realm_access");
+		if (realmAccess instanceof Map<?, ?> map
+				&& map.get("roles") instanceof List<?> roles
+				&& roles.contains("ADMIN")) {
+			return "ADMIN";
+		}
+		return "USER";
+	}
+
 	private boolean isAdmin(String role) {
 		return "ADMIN".equals(role);
 	}
 
 	private void requireAdmin(String role) {
 		if (!isAdmin(role)) {
-			throw error(HttpStatus.FORBIDDEN, "Accès réservé aux administrateurs (X-User-Role: ADMIN)");
+			throw error(HttpStatus.FORBIDDEN, "Accès réservé aux administrateurs (rôle ADMIN dans le token)");
 		}
 	}
 
