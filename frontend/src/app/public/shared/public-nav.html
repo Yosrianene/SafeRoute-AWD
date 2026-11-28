@@ -1,0 +1,49 @@
+<header class="bar">
+  <div class="inner">
+    <a
+      class="brand"
+      routerLink="/"
+      [state]="{ section: 'accueil' }"
+      (click)="go('accueil')"
+      aria-label="SafeRoute, accueil"
+    >
+      <app-logo />
+    </a>
+
+    <nav class="links" aria-label="Navigation principale">
+      @for (section of sections; track section.id) {
+        <a routerLink="/" [state]="{ section: section.id }" (click)="go(section.id)">
+          {{ section.label }}
+        </a>
+      }
+      <a routerLink="/contact" routerLinkActive="active" ariaCurrentWhenActive="page">Contact</a>
+    </nav>
+
+    <app-auth-buttons class="auth" registerLabel="Commencer" />
+
+    <button
+      type="button"
+      class="toggle"
+      aria-controls="menu-public"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="open() ? 'Fermer le menu' : 'Ouvrir le menu'"
+      (click)="open.set(!open())"
+    >
+      <app-pub-icon [name]="open() ? 'close' : 'menu'" [size]="24" />
+    </button>
+  </div>
+
+  @if (open()) {
+    <div id="menu-public" class="panel" animate.enter="panel-in">
+      <nav aria-label="Navigation mobile">
+        @for (section of sections; track section.id) {
+          <a routerLink="/" [state]="{ section: section.id }" (click)="go(section.id)">
+            {{ section.label }}
+          </a>
+        }
+        <a routerLink="/contact" (click)="open.set(false)">Contact</a>
+      </nav>
+      <app-auth-buttons registerLabel="Commencer" />
+    </div>
+  }
+</header>

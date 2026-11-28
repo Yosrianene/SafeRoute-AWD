@@ -1,0 +1,31 @@
+<footer class="footer">
+  <div class="grid">
+    <div class="about">
+      <app-logo />
+      <p>La mobilité urbaine guidée par la sécurité&nbsp;: comparer, signaler, alerter.</p>
+    </div>
+
+    <nav aria-label="Pages du site">
+      <h2>Découvrir</h2>
+      @for (section of sections; track section.id) {
+        <a routerLink="/" [state]="{ section: section.id }" (click)="go(section.id)">
+          {{ section.label }}
+        </a>
+      }
+    </nav>
+
+    <nav aria-label="Compte et contact">
+      <h2>Accès</h2>
+      <a routerLink="/login">Page de connexion</a>
+      <a routerLink="/contact">Contact</a>
+    </nav>
+
+    <div>
+      <h2>Coordonnées d’exemple</h2>
+      <p>contact&#64;example.com</p>
+      <p>+216 00 000 000</p>
+      <p>Adresse à compléter</p>
+    </div>
+  </div>
+  <p class="legal">© {{ year }} SafeRoute</p>
+</footer>

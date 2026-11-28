@@ -1,0 +1,84 @@
+<div class="stack">
+  @if (loading()) {
+    <div class="card loading" role="status">Chargement de vos contacts…</div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }}
+      @if (!contacts()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="load()">Réessayer</button>
+      }
+    </div>
+  }
+
+  @if (contacts(); as list) {
+    <form class="card" [formGroup]="form" (ngSubmit)="add()">
+      <h2 class="card-title">Ajouter un contact</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">Nom</label>
+          <input id="name" class="input" formControlName="name" autocomplete="off" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error">Indiquez un nom.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="phone">Téléphone</label>
+          <input id="phone" type="tel" class="input" formControlName="phone" autocomplete="off" />
+          @if (form.controls.phone.touched && form.controls.phone.invalid) {
+            <span class="field-error">Indiquez un numéro de téléphone.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="relation">Relation</label>
+          <input
+            id="relation"
+            class="input"
+            formControlName="relation"
+            placeholder="Mère, frère, ami…"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          <app-icon name="plus" [size]="18" /> {{ saving() ? 'Ajout…' : 'Ajouter' }}
+        </button>
+      </div>
+    </form>
+
+    <section class="card-grid">
+      @for (contact of list; track contact.id) {
+        <article class="card contact-card">
+          <span class="avatar" aria-hidden="true">{{ initials(contact.name) }}</span>
+          <div class="contact-info">
+            <strong>{{ contact.name }}</strong>
+            <a [href]="'tel:' + contact.phone">{{ contact.phone }}</a>
+            @if (contact.relation) {
+              <span class="muted">{{ contact.relation }}</span>
+            }
+          </div>
+          <button
+            type="button"
+            class="btn-icon btn-icon-danger"
+            title="Supprimer"
+            [attr.aria-label]="'Supprimer ' + contact.name"
+            [disabled]="deletingId() === contact.id"
+            (click)="remove(contact)"
+          >
+            <app-icon name="trash" />
+          </button>
+        </article>
+      }
+    </section>
+
+    @if (list.length === 0) {
+      <div class="card empty">
+        <span class="icon-tile"><app-icon name="phone" /></span>
+        <h2>Aucun contact d’urgence</h2>
+        <p class="muted">Ajoutez une personne à prévenir en cas de problème.</p>
+      </div>
+    }
+  }
+</div>

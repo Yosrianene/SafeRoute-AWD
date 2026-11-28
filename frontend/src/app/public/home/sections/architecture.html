@@ -1,0 +1,50 @@
+<section class="pub-section">
+  <div class="layout">
+    <div class="intro" appReveal>
+      <h2 class="pub-title">Sept microservices, une seule porte d’entrée</h2>
+      <p class="pub-lead">
+        Chaque service a un rôle précis et peut évoluer sans bloquer les autres. L’API Gateway
+        reçoit les demandes, Keycloak sécurise la connexion.
+      </p>
+      <div class="detail pub-glass" aria-live="polite">
+        <app-pub-icon [name]="current().icon" [size]="26" />
+        <div>
+          <h3>{{ current().name }}</h3>
+          <p>{{ current().role }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="orbit" appReveal>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="ring" cx="50" cy="50" r="39" />
+        @for (node of nodes; track node.name; let i = $index) {
+          <line
+            class="spoke"
+            [class.on]="selected() === i"
+            x1="50"
+            y1="50"
+            [attr.x2]="node.x"
+            [attr.y2]="node.y"
+          />
+        }
+      </svg>
+      <div class="hub">API Gateway</div>
+      @for (node of nodes; track node.name; let i = $index) {
+        <button
+          type="button"
+          class="node"
+          [style.left.%]="node.x"
+          [style.top.%]="node.y"
+          [attr.aria-pressed]="selected() === i"
+          (click)="selected.set(i)"
+          (mouseenter)="selected.set(i)"
+          (focus)="selected.set(i)"
+        >
+          <app-pub-icon [name]="node.icon" [size]="24" />
+          {{ node.name }}
+        </button>
+      }
+    </div>
+  </div>
+</section>

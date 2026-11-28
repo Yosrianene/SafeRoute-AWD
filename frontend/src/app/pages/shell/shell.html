@@ -1,0 +1,82 @@
+<div class="shell">
+  @if (menuOpen()) {
+    <div class="sidebar-backdrop" (click)="closeMenu()"></div>
+  }
+
+  <aside class="sidebar" [class.open]="menuOpen()">
+    <a class="sidebar-logo" routerLink="/app/dashboard" (click)="closeMenu()"><app-logo /></a>
+
+    <nav class="sidebar-nav" aria-label="Menu principal">
+      @for (item of menu; track item.link) {
+        <a
+          class="nav-item"
+          [routerLink]="item.link"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+        >
+          <app-icon [name]="item.icon" /> <span>{{ item.label }}</span>
+        </a>
+      }
+
+      @if (adminMenu.length) {
+        <p class="nav-section">Administration</p>
+        @for (item of adminMenu; track item.link) {
+          <a
+            class="nav-item"
+            [routerLink]="item.link"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+          >
+            <app-icon [name]="item.icon" /> <span>{{ item.label }}</span>
+          </a>
+        }
+      }
+
+      <p class="nav-section">Autres services</p>
+      @for (service of otherServices; track service.slug) {
+        <a
+          class="nav-item"
+          routerLink="/app/soon"
+          [queryParams]="{ service: service.slug }"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          (click)="closeMenu()"
+        >
+          <app-icon [name]="service.icon" /> <span>{{ service.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <button type="button" class="nav-item nav-logout" (click)="logout()">
+      <app-icon name="logout" /> <span>Déconnexion</span>
+    </button>
+  </aside>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <button
+        type="button"
+        class="btn-icon topbar-menu"
+        aria-label="Ouvrir le menu"
+        (click)="menuOpen.set(true)"
+      >
+        <app-icon name="menu" />
+      </button>
+      <h1 class="topbar-title">{{ title() }}</h1>
+      <div class="topbar-user">
+        <span class="avatar" aria-hidden="true">{{ avatar }}</span>
+        <div class="topbar-identity">
+          <strong>{{ user }}</strong>
+          <span class="muted">{{ role }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <router-outlet />
+    </main>
+  </div>
+</div>

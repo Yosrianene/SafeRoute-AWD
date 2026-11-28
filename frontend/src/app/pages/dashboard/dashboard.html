@@ -1,0 +1,85 @@
+<div class="stack">
+  @if (loading()) {
+    <div class="card loading" role="status">Chargement de votre tableau de bord…</div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  @if (home(); as h) {
+    <section class="welcome">
+      <h2>Bonjour {{ h.firstName || user }} !</h2>
+      <p>Voici l’essentiel de votre compte SafeRoute.</p>
+    </section>
+
+    <section class="card-grid">
+      <article class="card info-card">
+        <span class="icon-tile"><app-icon name="user" /></span>
+        <div>
+          <p class="label">Prénom</p>
+          <p class="value">{{ h.firstName || 'Non renseigné' }}</p>
+        </div>
+      </article>
+
+      <article class="card info-card">
+        <span class="icon-tile"><app-icon name="pin" /></span>
+        <div>
+          <p class="label">Ville</p>
+          <p class="value">{{ h.city || 'Non renseignée' }}</p>
+        </div>
+      </article>
+
+      <article class="card info-card">
+        <span class="icon-tile"><app-icon name="compass" /></span>
+        <div>
+          <p class="label">Mode préféré</p>
+          <p class="value">{{ modeLabel(h.preferredMode) }}</p>
+          @if (h.avoidNight) {
+            <p class="hint">Évite les trajets de nuit</p>
+          }
+        </div>
+      </article>
+
+      <article class="card info-card">
+        <span class="icon-tile"><app-icon name="shield" /></span>
+        <div>
+          <p class="label">Rôle</p>
+          <p class="value">{{ roleLabel(h.role) }}</p>
+          <!-- Le rôle en base (MS1) et celui du token Keycloak peuvent être différents -->
+          @if ((h.role === 'ADMIN') !== admin) {
+            <p class="hint">Rôle du token Keycloak : {{ roleLabel(admin ? 'ADMIN' : 'USER') }}</p>
+          }
+        </div>
+      </article>
+
+      <a class="card info-card" routerLink="/app/contacts">
+        <span class="icon-tile"><app-icon name="phone" /></span>
+        <div>
+          <p class="label">Contacts d’urgence</p>
+          <p class="value">{{ h.emergencyContactCount }}</p>
+          @if (h.emergencyContactCount === 0) {
+            <p class="hint">Ajoutez un premier contact</p>
+          }
+        </div>
+      </a>
+    </section>
+  }
+
+  <!-- Hors du bloc précédent : un admin garde l'accès même si son profil ne charge pas -->
+  @if (admin) {
+    <section class="card-grid">
+      <a class="card info-card" routerLink="/app/users">
+        <span class="icon-tile"><app-icon name="users" /></span>
+        <div>
+          <p class="label">Administration</p>
+          <p class="value">Gestion des utilisateurs</p>
+          <p class="hint">Bloquer, débloquer, changer les rôles</p>
+        </div>
+      </a>
+    </section>
+  }
+</div>

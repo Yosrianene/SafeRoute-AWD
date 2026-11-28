@@ -1,0 +1,108 @@
+<app-public-page>
+  <section class="pub-section contact">
+    <div class="intro">
+      <h1>Une question sur SafeRoute&nbsp;?</h1>
+      <p class="pub-lead">
+        Un problème, une idée, un retour d’expérience&nbsp;: dites-nous ce que vous avez en tête.
+      </p>
+
+      <ul class="infos">
+        <li><app-pub-icon name="mail" /> contact&#64;example.com</li>
+        <li><app-pub-icon name="phone" /> +216 00 000 000</li>
+        <li><app-pub-icon name="pin" /> Adresse à compléter</li>
+      </ul>
+      <p class="note">Coordonnées d’exemple.</p>
+
+      <svg
+        class="map"
+        viewBox="0 0 520 260"
+        role="img"
+        aria-label="Plan de ville fictif avec un repère"
+      >
+        <rect width="520" height="260" fill="#071330" />
+        <path class="water" d="M0 214C90 190 150 250 250 226S420 190 520 222V260H0z" />
+        <path
+          class="street"
+          d="M0 56H520M0 128H520M62 0V206M160 0V222M282 0V224M396 0V206M468 0V206M0 190 250 0M250 128 420 0"
+        />
+        <path class="path" d="M62 206V128H282" />
+        <circle class="start" cx="62" cy="200" r="6" />
+        <circle class="halo" cx="282" cy="128" r="30" />
+        <path class="pin" d="M282 128c0-19 21-22 21-44a21 21 0 1 0-42 0c0 22 21 25 21 44z" />
+        <circle cx="282" cy="83" r="7" fill="#fff" />
+      </svg>
+    </div>
+
+    <form class="form pub-glass" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>Écrire un message</h2>
+      <p class="demo">
+        <strong>Démonstration&nbsp;:</strong> ce formulaire vérifie vos champs, mais n’envoie rien.
+      </p>
+
+      @if (status() === 'success') {
+        <p class="feedback ok" role="status" animate.enter="feedback-in">
+          Tous les champs sont valides. Comme c’est une démonstration, aucun message n’a été envoyé.
+        </p>
+      }
+      @if (status() === 'error' && form.invalid) {
+        <p class="feedback ko" role="alert" animate.enter="feedback-in">
+          Certains champs sont à corriger avant l’envoi.
+        </p>
+      }
+
+      <div class="row">
+        <div class="item">
+          <label for="contact-name">Nom</label>
+          <input
+            id="contact-name"
+            formControlName="name"
+            autocomplete="name"
+            [attr.aria-invalid]="!!error('name')"
+            aria-describedby="contact-name-error"
+          />
+          <span id="contact-name-error" class="error">{{ error('name') }}</span>
+        </div>
+        <div class="item">
+          <label for="contact-email">E-mail</label>
+          <input
+            id="contact-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            [attr.aria-invalid]="!!error('email')"
+            aria-describedby="contact-email-error"
+          />
+          <span id="contact-email-error" class="error">{{ error('email') }}</span>
+        </div>
+      </div>
+
+      <div class="item">
+        <label for="contact-subject">Sujet</label>
+        <input
+          id="contact-subject"
+          formControlName="subject"
+          [attr.aria-invalid]="!!error('subject')"
+          aria-describedby="contact-subject-error"
+        />
+        <span id="contact-subject-error" class="error">{{ error('subject') }}</span>
+      </div>
+
+      <div class="item">
+        <label for="contact-message">Message</label>
+        <textarea
+          id="contact-message"
+          rows="6"
+          formControlName="message"
+          [attr.aria-invalid]="!!error('message')"
+          aria-describedby="contact-message-error"
+        ></textarea>
+        <span class="under">
+          <span id="contact-message-error" class="error">{{ error('message') }}</span>
+          <span class="count">{{ form.controls.message.value.length }} / {{ maxMessage }}</span>
+        </span>
+      </div>
+
+      <button type="submit" class="pub-btn pub-btn-primary">Tester l’envoi</button>
+    </form>
+  </section>
+</app-public-page>

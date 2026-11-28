@@ -1,0 +1,175 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: 56px;
+}
+
+.detail {
+  display: flex;
+  gap: 18px;
+  min-height: 112px;
+  margin-top: 32px;
+  padding: 24px;
+}
+
+.detail app-pub-icon {
+  color: var(--pub-cyan);
+}
+
+.detail h3 {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.detail p {
+  margin-top: 6px;
+  color: var(--pub-muted);
+}
+
+.orbit {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+svg {
+  display: block;
+}
+
+.orbit > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ring {
+  fill: rgba(37, 99, 255, 0.05);
+  stroke: rgba(140, 180, 255, 0.2);
+  stroke-width: 0.3;
+}
+
+.spoke {
+  stroke: rgba(140, 180, 255, 0.32);
+  stroke-width: 0.4;
+  stroke-dasharray: 1.4 1.4;
+}
+
+.spoke.on {
+  stroke: var(--pub-cyan);
+  stroke-width: 0.8;
+}
+
+.hub,
+.node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.hub {
+  top: 50%;
+  left: 50%;
+  width: 27%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4f86ff, #1c49d6 70%);
+  box-shadow: 0 0 60px rgba(37, 99, 255, 0.55);
+  font-family: var(--pub-display);
+  font-size: clamp(15px, 1.6vw, 20px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.node {
+  flex-direction: column;
+  gap: 6px;
+  width: 21%;
+  min-width: 92px;
+  aspect-ratio: 1.12;
+  padding: 6px;
+  border: 1px solid rgba(140, 180, 255, 0.3);
+  border-radius: 16px;
+  background: #0a1735;
+  color: var(--pub-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.node app-pub-icon {
+  color: var(--pub-cyan);
+}
+
+.node[aria-pressed='true'] {
+  border-color: var(--pub-cyan);
+  background: #0e2350;
+  box-shadow: 0 0 26px rgba(58, 215, 255, 0.3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spoke {
+    animation: flow 1.6s linear infinite;
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -5.6;
+  }
+}
+
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+/* Mobile : le cercle devient une grille */
+@media (max-width: 560px) {
+  .orbit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    aspect-ratio: auto;
+  }
+
+  .orbit > svg {
+    display: none;
+  }
+
+  .hub,
+  .node {
+    position: static;
+    width: auto;
+    min-height: 64px;
+    aspect-ratio: auto;
+    transform: none;
+  }
+
+  .node {
+    flex-direction: row;
+  }
+
+  .hub {
+    grid-column: span 2;
+    border-radius: 16px;
+  }
+
+  .node:last-child {
+    grid-column: span 2;
+  }
+}

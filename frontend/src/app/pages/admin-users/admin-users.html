@@ -1,0 +1,121 @@
+@if (!admin) {
+  <div class="card empty">
+    <span class="icon-tile"><app-icon name="shield" /></span>
+    <h2>Accès réservé aux administrateurs</h2>
+    <p class="muted">Votre compte n’a pas le rôle ADMIN.</p>
+  </div>
+} @else {
+  <div class="stack">
+    <div class="toolbar">
+      <p class="muted">
+        @if (users(); as list) {
+          {{ list.length }} {{ list.length > 1 ? 'utilisateurs' : 'utilisateur' }}
+        }
+      </p>
+      <div class="field">
+        <label for="statusFilter">Statut</label>
+        <select
+          id="statusFilter"
+          #statusFilter
+          class="input"
+          [disabled]="busyId() !== null"
+          (change)="changeFilter(statusFilter.value)"
+        >
+          <option value="">Tous</option>
+          <option value="ACTIVE">Actifs</option>
+          <option value="BLOCKED">Bloqués</option>
+        </select>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error" role="alert">
+        {{ error() }}
+        @if (!users()) {
+          <button type="button" class="btn btn-outline btn-sm" (click)="load()">Réessayer</button>
+        }
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="card loading" role="status">Chargement des utilisateurs…</div>
+    }
+
+    @if (users(); as list) {
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">keycloakId</th>
+                <th scope="col">Email</th>
+                <th scope="col">Rôle</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of list; track user.keycloakId) {
+                <tr>
+                  <td class="mono">{{ user.keycloakId }}</td>
+                  <td>{{ user.email || '—' }}</td>
+                  <td>
+                    <span class="badge badge-neutral">{{ roleLabel(user.role) }}</span>
+                  </td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-success]="user.status !== 'BLOCKED'"
+                      [class.badge-danger]="user.status === 'BLOCKED'"
+                    >
+                      {{ statusLabel(user.status) }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="actions">
+                      @if (user.status === 'BLOCKED') {
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          [disabled]="busyId() !== null"
+                          (click)="unblock(user)"
+                        >
+                          Débloquer
+                        </button>
+                      } @else {
+                        <!-- MS1 refuse (400) qu'un admin se bloque lui-même -->
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="busyId() !== null || user.keycloakId === myId"
+                          [title]="
+                            user.keycloakId === myId ? 'Vous ne pouvez pas vous bloquer' : ''
+                          "
+                          (click)="block(user)"
+                        >
+                          Bloquer
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        [disabled]="busyId() !== null"
+                        (click)="toggleRole(user)"
+                      >
+                        {{ user.role === 'ADMIN' ? 'Passer USER' : 'Passer ADMIN' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="muted">Aucun utilisateur pour ce filtre.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+}
