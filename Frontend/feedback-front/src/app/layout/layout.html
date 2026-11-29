@@ -1,0 +1,58 @@
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">🛡️</div>
+      <div>
+        <div class="brand-name">SafeRoute <span class="pro">AVIS</span></div>
+        <div class="brand-sub">Avis des citoyens</div>
+      </div>
+    </div>
+
+    <nav>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span>📊</span> Tableau de bord</a>
+      <a routerLink="/avis" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <span>💬</span> Avis @if (total() !== null) { <b class="badge">{{ total() }}</b> }
+      </a>
+      <a routerLink="/avis/nouveau" routerLinkActive="active"><span>⭐</span> Donner un avis</a>
+      <a routerLink="/statistiques" routerLinkActive="active"><span>📈</span> Statistiques</a>
+      <div class="sep">Cibles évaluées</div>
+      <span class="muted-link"><span>⚠️</span> Incidents</span>
+      <span class="muted-link"><span>🗺️</span> Itinéraires</span>
+      <span class="muted-link"><span>📍</span> Zones à risque</span>
+    </nav>
+
+    <div class="status card">
+      <div class="st-row"><i [class]="dot(status.eureka())"></i> Eureka Server <em [class]="tag(status.eureka())">{{ txt(status.eureka()) }}</em></div>
+      <div class="st-row"><i [class]="dot(status.gateway())"></i> API Gateway <em [class]="tag(status.gateway())">{{ txt(status.gateway()) }}</em></div>
+      <div class="st-row"><i [class]="dot(status.feedback())"></i> Feedback Service <em [class]="tag(status.feedback())">{{ txt(status.feedback()) }}</em></div>
+      <button class="btn btn-green" (click)="status.refresh()">🔄 Vérifier les services</button>
+    </div>
+
+    <div class="me">
+      <div class="avatar">{{ initiales() }}</div>
+      <div>
+        <div class="me-name">{{ auth.username() }}</div>
+        <div class="me-role">{{ auth.isAdmin() ? 'Administrateur' : 'Citoyen' }}</div>
+      </div>
+      <button class="logout" title="Se déconnecter" (click)="logout()">🚪</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <form class="search" (submit)="$event.preventDefault(); chercher()">
+        🔍 <input name="q" [value]="recherche" (input)="recherche = $any($event.target).value"
+                 placeholder="Statistiques d'une cible : saisissez son identifiant (ex. 1)" />
+        <kbd>Entrée</kbd>
+      </form>
+      <div class="top-right">
+        <span class="pill pill-green">● SafeRoute · {{ status.gateway() ? 'En ligne' : 'Hors ligne' }}</span>
+        <div class="top-user">
+          <div class="avatar sm">{{ initiales() }}</div>
+          <div><div class="me-name">{{ auth.username() }}</div><div class="me-role">{{ auth.isAdmin() ? 'Administrateur' : 'Citoyen' }}</div></div>
+        </div>
+      </div>
+    </header>
+    <section class="content"><router-outlet /></section>
+  </main>
+</div>

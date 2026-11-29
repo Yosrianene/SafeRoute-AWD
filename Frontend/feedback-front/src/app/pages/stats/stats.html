@@ -1,0 +1,47 @@
+<div class="page-head">
+  <div>
+    <h1>📈 Statistiques d'une cible</h1>
+    <div class="sub">Moyenne, nombre d'avis et répartition des notes.</div>
+  </div>
+</div>
+
+<form class="card bar" (ngSubmit)="chercher()">
+  <div class="f"><label for="c">Identifiant de la cible</label><input id="c" class="input" name="c" [(ngModel)]="cibleId" placeholder="ex. 1" /></div>
+  <div class="f"><label for="t">Type (facultatif)</label>
+    <select id="t" class="input" name="t" [(ngModel)]="typeCible">
+      <option value="">Tous les types</option>
+      @for (t of types; track t.value) { <option [value]="t.value">{{ t.icon }} {{ t.label }}</option> }
+    </select>
+  </div>
+  <button class="btn btn-green">🔍 Calculer</button>
+</form>
+
+@if (erreur()) { <div class="alert alert-error">{{ erreur() }}</div> }
+
+@if (stats(); as s) {
+  <div class="res">
+    <div class="card big">
+      <div class="k-lbl">{{ s.typeCible ? typeLabel(s.typeCible) : 'Toutes cibles' }} n° {{ s.cibleId }}</div>
+      <div class="avg">{{ s.moyenne | number: '1.1-1' }}<small>/5</small></div>
+      <app-stars [note]="Math.round(s.moyenne)" />
+      <div class="nb">{{ s.nombre }} avis</div>
+      @if (s.nombre) {
+        <span class="pill" [class.pill-green]="s.moyenne >= 4" [class.pill-orange]="s.moyenne >= 2.5 && s.moyenne < 4" [class.pill-red]="s.moyenne < 2.5">
+          {{ s.moyenne >= 4 ? '🛡 Jugée sûre' : s.moyenne >= 2.5 ? '⚠ Prudence' : '⛔ Jugée dangereuse' }}
+        </span>
+      }
+    </div>
+    <div class="card dist">
+      <h2>Répartition des notes</h2>
+      @for (n of notes; track n) {
+        <div class="line">
+          <span class="lbl">{{ n }} ★</span>
+          <div class="track"><div class="fill" [style.width.%]="pct(s.repartition[n] ?? 0)" [class.low]="n <= 2" [class.mid]="n === 3"></div></div>
+          <span class="val">{{ s.repartition[n] ?? 0 }}</span>
+        </div>
+      }
+    </div>
+  </div>
+} @else if (!erreur()) {
+  <div class="card hint">Saisissez l'identifiant d'un incident, d'un itinéraire ou d'une zone pour voir ce qu'en pensent les citoyens.</div>
+}
