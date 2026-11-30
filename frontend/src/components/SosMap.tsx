@@ -221,7 +221,7 @@ export const SosMap: React.FC<SosMapProps> = ({
         className="absolute bottom-5 left-1/2 -translate-x-1/2 z-[400] px-6 py-3 rounded-full bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white text-[13px] font-bold shadow-[0_10px_25px_rgba(37,99,235,0.42)] flex items-center gap-2 transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer whitespace-nowrap"
       >
         <Siren className="w-4 h-4" />
-        <span>Déclencher l&apos;Alerte SOS avec Voix</span>
+        <span>Déclencher une Alerte SOS</span>
       </button>
 
       {/* Bottom-Left Satellite Toggle Thumbnail (Exact Screenshot 4 detail!) */}

@@ -72,4 +72,4 @@ export interface AuthConfig {
   backendTarget: BackendTarget;
 }
 
-export type ActiveView = 'dashboard' | 'alerts' | 'contacts' | 'history' | 'signalements';
+export type ActiveView = 'dashboard' | 'alerts' | 'contacts' | 'history';

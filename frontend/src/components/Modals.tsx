@@ -33,8 +33,6 @@ interface TriggerSosModalProps {
     latitude: number;
     longitude: number;
     message: string;
-    useEmergencyAlias: boolean;
-    playVoice: boolean;
   }) => Promise<void>;
   submitting: boolean;
 }
@@ -49,7 +47,6 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
   const [lat, setLat] = useState(initialCoords.lat);
   const [lng, setLng] = useState(initialCoords.lng);
   const [message, setMessage] = useState("Urgence SOS : besoin d'assistance immédiate");
-  const [useAlias, setUseAlias] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -81,7 +78,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
                 Déclencher une Alerte SOS
               </h2>
               <p className="text-[11.5px] text-slate-500">
-                MS4 SoS Service • Notification temps réel + Contacts d&apos;urgence
+                Envoi de votre position GPS aux secours et contacts d&apos;urgence
               </p>
             </div>
           </div>
@@ -97,13 +94,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            await onSubmit({
-              latitude: lat,
-              longitude: lng,
-              message,
-              useEmergencyAlias: useAlias,
-              playVoice: true,
-            });
+            await onSubmit({ latitude: lat, longitude: lng, message });
             onClose();
           }}
           className="p-5 space-y-4"
@@ -127,7 +118,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Latitude (-90 à 90)
+                Latitude
               </label>
               <input
                 type="number"
@@ -142,7 +133,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
             </div>
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Longitude (-180 à 180)
+                Longitude
               </label>
               <div className="mt-1 flex gap-1.5">
                 <input
@@ -158,7 +149,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
                 <button
                   type="button"
                   onClick={handleLocate}
-                  title="Position GPS navigateur"
+                  title="Ma position GPS"
                   className="px-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 cursor-pointer"
                 >
                   <Crosshair className="w-4 h-4" />
@@ -169,7 +160,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
 
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Message / Détails de l&apos;urgence
+              Message d&apos;urgence
             </label>
             <textarea
               rows={3}
@@ -179,18 +170,6 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
               className="mt-1 w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[13px] focus:outline-none focus:border-emerald-400"
             />
           </div>
-
-          <label className="flex items-center gap-2 text-[12px] text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useAlias}
-              onChange={(e) => setUseAlias(e.target.checked)}
-              className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <span>
-              Utiliser l&apos;endpoint alias <code className="font-mono text-emerald-700">POST /emergency/sos</code>
-            </span>
-          </label>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button
@@ -323,7 +302,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
 
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Message d&apos;alerte (PATCH /sos/{alert.id})
+              Message d&apos;alerte
             </label>
             <textarea
               rows={2}
@@ -353,7 +332,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
 
           {!isOpen && (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[12px] text-slate-500">
-              Cette alerte est déjà clôturée ({alert.statut}). Le backend MS4 protège les alertes clôturées contre toute modification (HTTP 409 RFC 9457).
+              Cette alerte est déjà clôturée ({alert.statut}) et ne peut plus être modifiée.
             </div>
           )}
 
@@ -369,7 +348,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
                 className="py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Navigation className="w-3.5 h-3.5" />
-                <span>PUT /location</span>
+                <span>Mettre à jour GPS</span>
               </button>
 
               <button
@@ -387,7 +366,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
                 className="py-2 px-3 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>PATCH /sos/{alert.id}</span>
+                <span>Enregistrer</span>
               </button>
 
               <button
@@ -400,7 +379,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
                 className="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Résoudre (ADMIN)</span>
+                <span>Marquer Résolue</span>
               </button>
 
               <button
@@ -456,7 +435,9 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               <h2 className="text-[15px] font-extrabold text-slate-900">
                 Ajouter un contact d&apos;urgence
               </h2>
-              <p className="text-[11.5px] text-slate-400">POST /emergency/contacts</p>
+              <p className="text-[11.5px] text-slate-400">
+                Proche prévenu automatiquement en cas de SOS
+              </p>
             </div>
           </div>
           <button
@@ -471,7 +452,11 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            await onSubmit({ nom: nom.trim(), telephone: telephone.trim(), relation: relation.trim() });
+            await onSubmit({
+              nom: nom.trim(),
+              telephone: telephone.trim(),
+              relation: relation.trim(),
+            });
             setNom('');
             setTelephone('+216 ');
             setRelation('Famille');
@@ -590,10 +575,10 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
             </span>
             <div>
               <h2 className="text-[15px] font-extrabold text-slate-900">
-                Connexion Backend &amp; Keycloak JWT
+                Connexion Backend &amp; Keycloak
               </h2>
               <p className="text-[11.5px] text-slate-400">
-                Spring Boot {health.springBootVersion} • API Gateway (8080) • MS4 (8084)
+                Spring Boot {health.springBootVersion} • Gateway (8080) • MS4 (8084)
               </p>
             </div>
           </div>
@@ -607,7 +592,6 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
         </div>
 
         <div className="p-5 space-y-5">
-          {/* Health Badges */}
           <div className="grid grid-cols-3 gap-2">
             {[
               { label: 'Eureka :8761', status: health.eureka },
@@ -630,11 +614,10 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
             ))}
           </div>
 
-          {/* Backend Routing Target & User ID */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Point d&apos;entrée API
+                Serveur cible
               </label>
               <select
                 value={auth.backendTarget}
@@ -643,14 +626,14 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
                 }
                 className="mt-1 w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[12.5px] font-semibold"
               >
-                <option value="gateway">API Gateway (localhost:8080)</option>
-                <option value="direct">MS4 SoS direct (localhost:8084)</option>
+                <option value="gateway">API Gateway (8080)</option>
+                <option value="direct">MS4 SoS direct (8084)</option>
               </select>
             </div>
 
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                X-User-Id actif
+                ID Utilisateur
               </label>
               <input
                 type="number"
@@ -664,12 +647,11 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
             </div>
           </div>
 
-          {/* Keycloak OIDC Login Section (S8) */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[12.5px] font-bold text-slate-800 flex items-center gap-1.5">
                 <KeyRound className="w-4 h-4 text-emerald-600" />
-                Authentification Keycloak (Mode Sécurisé / Docker)
+                Connexion Keycloak (Mode Docker sécurisé)
               </span>
               {auth.token && (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold inline-flex items-center gap-1">
@@ -681,7 +663,7 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
             {auth.token ? (
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[12px] text-slate-600">
-                  Connecté en tant que <strong>{auth.username}</strong> ({auth.role}).
+                  Connecté : <strong>{auth.username}</strong> ({auth.role}).
                 </p>
                 <button
                   type="button"
@@ -720,7 +702,7 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
                       }}
                       className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
-                      Citoyen (user)
+                      user
                     </button>
                     <button
                       type="button"
@@ -730,7 +712,7 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
                       }}
                       className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
-                      Admin (admin)
+                      admin
                     </button>
                   </div>
                   <button
@@ -746,14 +728,14 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
                     }}
                     className="px-3.5 py-1.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-[12px] font-bold cursor-pointer"
                   >
-                    {kcLoading ? 'Connexion...' : 'Obtenir JWT'}
+                    {kcLoading ? 'Connexion...' : 'Se connecter'}
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end">
             <button
               type="button"
               onClick={() => {

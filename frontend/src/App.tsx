@@ -25,14 +25,12 @@ import {
   triggerSosAlert,
   updateAlertLocation,
 } from './services/api';
-import { getVoiceStats, playBeep, playSosAlertTone, speakFrench } from './utils/audio';
 import { Sidebar } from './components/Sidebar';
 import { TopHeader } from './components/TopHeader';
 import { DashboardView } from './components/DashboardView';
 import { AlertsTableView } from './components/AlertsTableView';
 import { ContactsView } from './components/ContactsView';
 import { HistoryAdminView } from './components/HistoryAdminView';
-import { SignalementsView } from './components/SignalementsView';
 import {
   AddContactModal,
   AlertDetailModal,
@@ -82,26 +80,15 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [voiceStats, setVoiceStats] = useState({ total: 0, french: 0 });
 
   const pushToast = useCallback((kind: ToastMessage['kind'], text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
     setToasts((prev) => [...prev.slice(-3), { id, kind, text }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 5200);
+    }, 4800);
   }, []);
 
-  // Load browser speechSynthesis voice counts dynamically
-  useEffect(() => {
-    const updateVoices = () => setVoiceStats(getVoiceStats());
-    updateVoices();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = updateVoices;
-    }
-  }, []);
-
-  // Merge unique alerts for dashboard/table display
   const allAlerts = React.useMemo(() => {
     const map = new Map<number, SosAlert>();
     myAlerts.forEach((a) => map.set(a.id, a));
@@ -128,7 +115,6 @@ export default function App() {
       const activeOk = activeRes.status === 'fulfilled';
 
       if (!mineOk && !contactsOk && !activeOk) {
-        // Backend is likely stopped — fallback cleanly to DataInitializer sample dataset
         setIsDemoMode(true);
         setMyAlerts((prev) => (prev.length > 0 ? prev : DEMO_ALERTS));
         setActiveAlerts((prev) =>
@@ -144,7 +130,6 @@ export default function App() {
         if (activeOk) {
           setActiveAlerts(activeRes.value);
         } else if (mineOk) {
-          // If 403 Forbidden on /sos/active (USER role in Keycloak), show user's own open alerts
           setActiveAlerts(
             mineRes.value.filter((a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS')
           );
@@ -159,36 +144,12 @@ export default function App() {
     loadAllData();
   }, [loadAllData]);
 
-  // ==================== AUDIO HANDLERS ====================
-
-  const handleTestSound = () => {
-    playSosAlertTone();
-    speakFrench('Système SafeRoute S O S opérationnel. Signal sonore vérifié.');
-    pushToast('info', 'Signal sonore SOS testé avec succès.');
-  };
-
-  const handleBeep = () => {
-    playBeep();
-  };
-
-  const handleVoiceStatus = () => {
-    const openCount = allAlerts.filter(
-      (a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS'
-    ).length;
-    const summary = `SafeRoute Pro actif. Vous avez ${openCount} alerte S O S en cours et ${contacts.length} contacts d'urgence configurés.`;
-    playBeep();
-    speakFrench(summary);
-    pushToast('info', summary);
-  };
-
-  // ==================== SOS MUTATIONS ====================
+  // ==================== SOS ACTIONS ====================
 
   const handleTriggerSos = async (data: {
     latitude: number;
     longitude: number;
     message: string;
-    useEmergencyAlias: boolean;
-    playVoice: boolean;
   }) => {
     setSubmitting(true);
     try {
@@ -206,11 +167,7 @@ export default function App() {
         setMyAlerts((prev) => [created, ...prev]);
         setActiveAlerts((prev) => [created, ...prev]);
         setSelectedAlert(created);
-        if (data.playVoice) {
-          playSosAlertTone();
-          speakFrench(`Alerte S O S numéro ${created.id} enregistrée en mode démonstration.`);
-        }
-        pushToast('success', `Alerte SOS #${created.id} créée (Mode Démo local).`);
+        pushToast('success', `Alerte SOS #${created.id} créée (Mode Démo).`);
         return;
       }
 
@@ -221,24 +178,16 @@ export default function App() {
           longitude: data.longitude,
           message: data.message,
         },
-        auth,
-        data.useEmergencyAlias
+        auth
       );
       setSelectedAlert(created);
-      if (data.playVoice) {
-        playSosAlertTone();
-        speakFrench(`Alerte S O S numéro ${created.id} déclenchée. Les secours sont prévenus.`);
-      }
-      pushToast(
-        'success',
-        `Alerte SOS #${created.id} déclenchée via ${
-          data.useEmergencyAlias ? 'POST /emergency/sos' : 'POST /sos'
-        } !`
-      );
+      pushToast('success', `Alerte SOS #${created.id} déclenchée avec succès !`);
       await loadAllData();
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Erreur lors de l'envoi de l'alerte SOS";
-      pushToast('error', msg);
+      pushToast(
+        'error',
+        err instanceof ApiError ? err.message : "Erreur lors de l'envoi de l'alerte SOS."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -252,12 +201,12 @@ export default function App() {
           list.map((a) => (a.id === id ? { ...a, latitude, longitude } : a));
         setMyAlerts(updateList);
         setActiveAlerts(updateList);
-        pushToast('success', `Position GPS de l'alerte #${id} mise à jour (Mode Démo).`);
+        pushToast('success', `Position GPS de l'alerte #${id} mise à jour.`);
         return;
       }
       const updated = await updateAlertLocation(id, { latitude, longitude }, auth);
       setSelectedAlert(updated);
-      pushToast('success', `Position GPS de l'alerte #${id} mise à jour en temps réel.`);
+      pushToast('success', `Position GPS de l'alerte #${id} mise à jour.`);
       await loadAllData();
     } catch (err) {
       pushToast(
@@ -282,15 +231,15 @@ export default function App() {
         setActiveAlerts((prev) =>
           patchList(prev).filter((a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS')
         );
-        pushToast('success', `Alerte #${id} modifiée (Mode Démo).`);
+        pushToast('success', `Alerte #${id} modifiée.`);
         return;
       }
       const updated = await patchSosAlert(id, data, auth);
       setSelectedAlert(updated);
-      pushToast('success', `Alerte #${id} mise à jour avec succès (PATCH).`);
+      pushToast('success', `Alerte #${id} mise à jour.`);
       await loadAllData();
     } catch (err) {
-      pushToast('error', err instanceof ApiError ? err.message : 'Erreur lors du PATCH.');
+      pushToast('error', err instanceof ApiError ? err.message : 'Erreur lors de la modification.');
     } finally {
       setSubmitting(false);
     }
@@ -304,7 +253,7 @@ export default function App() {
           prev.map((a) => (a.id === id ? { ...a, statut: 'ANNULEE' } : a))
         );
         setActiveAlerts((prev) => prev.filter((a) => a.id !== id));
-        pushToast('info', `Alerte #${id} annulée (Mode Démo).`);
+        pushToast('info', `Alerte #${id} annulée.`);
         return;
       }
       await cancelSosAlert(id, auth);
@@ -325,11 +274,11 @@ export default function App() {
           prev.map((a) => (a.id === id ? { ...a, statut: 'RESOLUE' } : a))
         );
         setActiveAlerts((prev) => prev.filter((a) => a.id !== id));
-        pushToast('success', `Alerte #${id} résolue (Mode Démo).`);
+        pushToast('success', `Alerte #${id} résolue.`);
         return;
       }
       await resolveSosAlert(id, auth);
-      pushToast('success', `Alerte #${id} marquée comme RÉSOLUE (ADMIN).`);
+      pushToast('success', `Alerte #${id} marquée comme RÉSOLUE.`);
       await loadAllData();
     } catch (err) {
       pushToast(
@@ -341,22 +290,19 @@ export default function App() {
     }
   };
 
-  // ==================== CONTACTS MUTATIONS ====================
+  // ==================== CONTACTS ACTIONS ====================
 
   const handleAddContact = async (data: { nom: string; telephone: string; relation: string }) => {
     setSubmitting(true);
     try {
       if (isDemoMode) {
         const nextId = Math.max(0, ...contacts.map((c) => c.id)) + 1;
-        setContacts((prev) => [
-          ...prev,
-          { id: nextId, userId: auth.userId, ...data },
-        ]);
-        pushToast('success', `Contact "${data.nom}" ajouté (Mode Démo).`);
+        setContacts((prev) => [...prev, { id: nextId, userId: auth.userId, ...data }]);
+        pushToast('success', `Contact "${data.nom}" ajouté.`);
         return;
       }
       const created = await addEmergencyContact({ userId: auth.userId, ...data }, auth);
-      pushToast('success', `Contact d'urgence "${created.nom}" enregistré.`);
+      pushToast('success', `Contact "${created.nom}" ajouté.`);
       await loadAllData();
     } catch (err) {
       pushToast('error', err instanceof ApiError ? err.message : "Impossible d'ajouter le contact.");
@@ -370,11 +316,11 @@ export default function App() {
     try {
       if (isDemoMode) {
         setContacts((prev) => prev.filter((c) => c.id !== id));
-        pushToast('info', `Contact #${id} supprimé (Mode Démo).`);
+        pushToast('info', `Contact #${id} supprimé.`);
         return;
       }
       await deleteEmergencyContact(id, auth);
-      pushToast('info', `Contact d'urgence #${id} supprimé.`);
+      pushToast('info', `Contact #${id} supprimé.`);
       await loadAllData();
     } catch (err) {
       pushToast('error', err instanceof ApiError ? err.message : 'Erreur lors de la suppression.');
@@ -384,9 +330,7 @@ export default function App() {
   };
 
   const handleNotifyContact = (contact: EmergencyContact) => {
-    playBeep();
-    speakFrench(`Notification de test envoyée à ${contact.nom}, ${contact.relation}.`);
-    pushToast('success', `Notification envoyée à ${contact.nom} (${contact.telephone}).`);
+    pushToast('success', `Alerte envoyée à ${contact.nom} (${contact.telephone}).`);
   };
 
   // ==================== KEYCLOAK AUTH ====================
@@ -402,12 +346,7 @@ export default function App() {
         role: isAdmin ? 'Administrateur' : 'Citoyen',
         token: result.token,
       }));
-      pushToast(
-        'success',
-        `Connecté via Keycloak en tant que ${result.preferredUsername} (${
-          isAdmin ? 'ADMIN' : 'USER'
-        }).`
-      );
+      pushToast('success', `Connecté : ${result.preferredUsername} (${isAdmin ? 'ADMIN' : 'USER'}).`);
     } catch (err) {
       pushToast(
         'error',
@@ -424,68 +363,49 @@ export default function App() {
       role: 'Citoyen',
       token: null,
     }));
-    pushToast('info', 'Jeton Keycloak supprimé (retour en mode local).');
+    pushToast('info', 'Déconnecté de Keycloak.');
   };
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC] text-slate-900">
-      {/* Left Fixed Sidebar */}
       <Sidebar
         activeView={activeView}
         onSelectView={setActiveView}
         alertsCount={allAlerts.length}
         contactsCount={contacts.length}
         historyCount={allAlerts.length}
-        activeSosCount={activeAlerts.length}
         health={health}
         auth={auth}
-        onTestSound={handleTestSound}
         onQuickSosModal={() => setTriggerModalOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* Right Workspace Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         <TopHeader
           searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
-          voiceStats={voiceStats}
           health={health}
           isDemoMode={isDemoMode}
           auth={auth}
-          onTestSound={handleTestSound}
-          onBeep={handleBeep}
-          onVoiceStatus={handleVoiceStatus}
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
-        {/* Optional unobtrusive banner when Spring Boot backend is not started yet */}
         {isDemoMode && (
-          <div className="mx-6 mt-5 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-800">
+          <div className="mx-6 mt-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-800">
             <span className="flex items-center gap-2 font-medium">
               <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
-                Backend Spring Boot non détecté sur le port{' '}
-                <strong>{auth.backendTarget === 'gateway' ? '8080' : '8084'}</strong> — affichage en{' '}
-                <strong>Mode Démo interactif</strong>. Lancez <code className="font-mono">start-all.bat</code> pour connecter MS4 en direct.
+                Backend non détecté — <strong>Mode Démo</strong> actif. Lancez{' '}
+                <code className="font-mono">start-all.bat</code> pour connecter Spring Boot.
               </span>
             </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={loadAllData}
-                className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11.5px] cursor-pointer"
-              >
-                Reconnecter
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 font-semibold text-[11.5px] cursor-pointer"
-              >
-                Configurer
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={loadAllData}
+              className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11.5px] cursor-pointer"
+            >
+              Reconnecter
+            </button>
           </div>
         )}
 
@@ -543,15 +463,6 @@ export default function App() {
               onCancelAlert={handleCancelAlert}
             />
           )}
-
-          {activeView === 'signalements' && (
-            <SignalementsView
-              activeAlerts={activeAlerts}
-              health={health}
-              onInspectAlert={setInspectAlert}
-              onBackToDashboard={() => setActiveView('dashboard')}
-            />
-          )}
         </main>
       </div>
 
@@ -592,7 +503,7 @@ export default function App() {
         onRefreshAll={loadAllData}
       />
 
-      {/* Toast Notifications (including RFC 9457 Problem Details messages) */}
+      {/* Toast Notifications */}
       <div className="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm w-full pointer-events-none">
         {toasts.map((t) => (
           <div

@@ -29,12 +29,6 @@
   background: #94a3b8;
 }
 
-/* Signature SafeRoute PRO floating header pill */
-.saferoute-voice-pill {
-  background: linear-gradient(135deg, #0b242a 0%, #0f2e35 100%);
-  box-shadow: 0 10px 24px -4px rgba(11, 36, 42, 0.35), 0 0 0 1px rgba(16, 185, 129, 0.25);
-}
-
 /* SOS pulsing marker ring on Leaflet map */
 @keyframes sosPulse {
   0% {
