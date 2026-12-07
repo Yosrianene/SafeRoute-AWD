@@ -45,7 +45,7 @@ public class SecurityConfig {
                                 "/actuator/info"
                         ).permitAll()
                         .requestMatchers("/actuator/metrics/**", "/actuator/loggers/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/sos/active").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/sos/active", "/sos/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/sos/*/resolve").hasRole("ADMIN")
                         .requestMatchers("/sos/**", "/emergency/**").authenticated()
                         .anyRequest().authenticated()

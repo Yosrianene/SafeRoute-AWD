@@ -60,7 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'history',
-      label: 'Historique & Admin',
+      label: 'Mon Historique',
       icon: <Clock className="w-[17px] h-[17px]" />,
       badge: historyCount,
       badgeClass: 'bg-blue-500 text-white',

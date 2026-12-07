@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, WifiOff, X } from 'lucide-react';
 import type {
   ActiveView,
+  AdminUserOverview,
   AuthConfig,
   EmergencyContact,
+  PortalMode,
   ServicesHealth,
   SosAlert,
   SosStatus,
@@ -11,15 +13,17 @@ import type {
 import {
   addEmergencyContact,
   ApiError,
+  buildAdminOverviewFromData,
   cancelSosAlert,
   checkServicesHealth,
   deleteEmergencyContact,
   DEMO_ALERTS,
   DEMO_CONTACTS,
   getActiveAlerts,
+  getAdminAllAlerts,
+  getAdminUsersOverview,
   getEmergencyContacts,
   getMyAlerts,
-  loginWithKeycloak,
   patchSosAlert,
   resolveSosAlert,
   triggerSosAlert,
@@ -31,6 +35,7 @@ import { DashboardView } from './components/DashboardView';
 import { AlertsTableView } from './components/AlertsTableView';
 import { ContactsView } from './components/ContactsView';
 import { HistoryAdminView } from './components/HistoryAdminView';
+import { AdminPortalView } from './components/AdminPortalView';
 import {
   AddContactModal,
   AlertDetailModal,
@@ -44,9 +49,37 @@ interface ToastMessage {
   text: string;
 }
 
+function readPortalFromUrl(): PortalMode {
+  if (typeof window === 'undefined') return 'user';
+  const path = window.location.pathname.toLowerCase();
+  return path === '/admin' || path.startsWith('/admin/') || window.location.hash === '#/admin'
+    ? 'admin'
+    : 'user';
+}
+
 export default function App() {
+  const [portal, setPortal] = useState<PortalMode>(readPortalFromUrl);
   const [activeView, setActiveView] = useState<ActiveView>('dashboard');
   const [globalSearch, setGlobalSearch] = useState('');
+
+  useEffect(() => {
+    const syncPortal = () => {
+      setPortal(readPortalFromUrl());
+    };
+    window.addEventListener('popstate', syncPortal);
+    window.addEventListener('hashchange', syncPortal);
+    return () => {
+      window.removeEventListener('popstate', syncPortal);
+      window.removeEventListener('hashchange', syncPortal);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title =
+      portal === 'admin'
+        ? 'SafeRoute ADMIN — Supervision & Historiques'
+        : 'SafeRoute PRO — Espace Citoyen SOS';
+  }, [portal]);
 
   const [auth, setAuth] = useState<AuthConfig>({
     mode: 'demo',
@@ -59,6 +92,9 @@ export default function App() {
 
   const [myAlerts, setMyAlerts] = useState<SosAlert[]>([]);
   const [activeAlerts, setActiveAlerts] = useState<SosAlert[]>([]);
+  const [adminAllAlerts, setAdminAllAlerts] = useState<SosAlert[]>([]);
+  const [adminUsersOverview, setAdminUsersOverview] = useState<AdminUserOverview[]>([]);
+  const [adminApiFallback, setAdminApiFallback] = useState(false);
   const [contacts, setContacts] = useState<EmergencyContact[]>([]);
   const [isDemoMode, setIsDemoMode] = useState(false);
 
@@ -93,10 +129,26 @@ export default function App() {
     const map = new Map<number, SosAlert>();
     myAlerts.forEach((a) => map.set(a.id, a));
     activeAlerts.forEach((a) => map.set(a.id, a));
+    adminAllAlerts.forEach((a) => map.set(a.id, a));
     return Array.from(map.values()).sort(
       (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     );
-  }, [myAlerts, activeAlerts]);
+  }, [myAlerts, activeAlerts, adminAllAlerts]);
+
+  const userAlerts = React.useMemo(
+    () =>
+      [...myAlerts].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      ),
+    [myAlerts]
+  );
+
+  const effectiveAdminOverview = React.useMemo(() => {
+    if (!isDemoMode && !adminApiFallback && adminUsersOverview.length > 0) {
+      return adminUsersOverview;
+    }
+    return buildAdminOverviewFromData(allAlerts, contacts);
+  }, [isDemoMode, adminApiFallback, adminUsersOverview, allAlerts, contacts]);
 
   const loadAllData = useCallback(async () => {
     setLoading(true);
@@ -104,24 +156,31 @@ export default function App() {
       const h = await checkServicesHealth(auth);
       setHealth(h);
 
-      const [mineRes, contactsRes, activeRes] = await Promise.allSettled([
-        getMyAlerts(auth),
-        getEmergencyContacts(auth),
-        getActiveAlerts(auth),
-      ]);
+      const [mineRes, contactsRes, activeRes, adminUsersRes, adminAllRes] =
+        await Promise.allSettled([
+          getMyAlerts(auth),
+          getEmergencyContacts(auth),
+          getActiveAlerts(auth),
+          getAdminUsersOverview(auth),
+          getAdminAllAlerts(auth),
+        ]);
 
       const mineOk = mineRes.status === 'fulfilled';
       const contactsOk = contactsRes.status === 'fulfilled';
       const activeOk = activeRes.status === 'fulfilled';
+      const adminUsersOk = adminUsersRes.status === 'fulfilled';
+      const adminAllOk = adminAllRes.status === 'fulfilled';
 
-      if (!mineOk && !contactsOk && !activeOk) {
+      if (!mineOk && !contactsOk && !activeOk && !adminUsersOk) {
         setIsDemoMode(true);
-        setMyAlerts((prev) => (prev.length > 0 ? prev : DEMO_ALERTS));
+        setAdminApiFallback(false);
+        setMyAlerts((prev) => (prev.length > 0 ? prev : DEMO_ALERTS.filter((a) => a.userId === auth.userId)));
         setActiveAlerts((prev) =>
           prev.length > 0
             ? prev
             : DEMO_ALERTS.filter((a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS')
         );
+        setAdminAllAlerts((prev) => (prev.length > 0 ? prev : DEMO_ALERTS));
         setContacts((prev) => (prev.length > 0 ? prev : DEMO_CONTACTS));
       } else {
         setIsDemoMode(false);
@@ -133,6 +192,15 @@ export default function App() {
           setActiveAlerts(
             mineRes.value.filter((a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS')
           );
+        }
+        if (adminUsersOk) {
+          setAdminUsersOverview(adminUsersRes.value);
+          setAdminApiFallback(false);
+        } else {
+          setAdminApiFallback(true);
+        }
+        if (adminAllOk) {
+          setAdminAllAlerts(adminAllRes.value);
         }
       }
     } finally {
@@ -166,6 +234,7 @@ export default function App() {
         };
         setMyAlerts((prev) => [created, ...prev]);
         setActiveAlerts((prev) => [created, ...prev]);
+        setAdminAllAlerts((prev) => [created, ...prev]);
         setSelectedAlert(created);
         pushToast('success', `Alerte SOS #${created.id} créée (Mode Démo).`);
         return;
@@ -252,6 +321,9 @@ export default function App() {
         setMyAlerts((prev) =>
           prev.map((a) => (a.id === id ? { ...a, statut: 'ANNULEE' } : a))
         );
+        setAdminAllAlerts((prev) =>
+          prev.map((a) => (a.id === id ? { ...a, statut: 'ANNULEE' } : a))
+        );
         setActiveAlerts((prev) => prev.filter((a) => a.id !== id));
         pushToast('info', `Alerte #${id} annulée.`);
         return;
@@ -271,6 +343,9 @@ export default function App() {
     try {
       if (isDemoMode) {
         setMyAlerts((prev) =>
+          prev.map((a) => (a.id === id ? { ...a, statut: 'RESOLUE' } : a))
+        );
+        setAdminAllAlerts((prev) =>
           prev.map((a) => (a.id === id ? { ...a, statut: 'RESOLUE' } : a))
         );
         setActiveAlerts((prev) => prev.filter((a) => a.id !== id));
@@ -333,138 +408,123 @@ export default function App() {
     pushToast('success', `Alerte envoyée à ${contact.nom} (${contact.telephone}).`);
   };
 
-  // ==================== KEYCLOAK AUTH ====================
-
-  const handleKeycloakLogin = async (username: string, password: string) => {
-    try {
-      const result = await loginWithKeycloak(username, password);
-      const isAdmin = result.roles.some((r) => r.toUpperCase() === 'ADMIN');
-      setAuth((prev) => ({
-        ...prev,
-        mode: 'keycloak',
-        username: result.preferredUsername,
-        role: isAdmin ? 'Administrateur' : 'Citoyen',
-        token: result.token,
-      }));
-      pushToast('success', `Connecté : ${result.preferredUsername} (${isAdmin ? 'ADMIN' : 'USER'}).`);
-    } catch (err) {
-      pushToast(
-        'error',
-        err instanceof ApiError ? err.message : 'Impossible de joindre Keycloak (:8180).'
-      );
-    }
-  };
-
-  const handleKeycloakLogout = () => {
-    setAuth((prev) => ({
-      ...prev,
-      mode: 'demo',
-      username: 'Imen',
-      role: 'Citoyen',
-      token: null,
-    }));
-    pushToast('info', 'Déconnecté de Keycloak.');
-  };
-
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-slate-900">
-      <Sidebar
-        activeView={activeView}
-        onSelectView={setActiveView}
-        alertsCount={allAlerts.length}
-        contactsCount={contacts.length}
-        historyCount={allAlerts.length}
-        health={health}
-        auth={auth}
-        onQuickSosModal={() => setTriggerModalOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
-      />
-
-      <div className="flex-1 min-w-0 flex flex-col">
-        <TopHeader
-          searchQuery={globalSearch}
-          onSearchChange={setGlobalSearch}
+    <>
+      {portal === 'admin' ? (
+        <AdminPortalView
+          usersOverview={effectiveAdminOverview}
+          allAlerts={allAlerts}
+          auth={auth}
           health={health}
           isDemoMode={isDemoMode}
-          auth={auth}
+          adminApiFallback={adminApiFallback}
+          loading={loading}
+          onRefresh={loadAllData}
           onOpenSettings={() => setSettingsOpen(true)}
+          onInspectAlert={setInspectAlert}
+          onResolveAlert={handleResolveAlert}
+          onCancelAlert={handleCancelAlert}
         />
+      ) : (
+        <div className="min-h-screen flex bg-[#F8FAFC] text-slate-900">
+          <Sidebar
+            activeView={activeView}
+            onSelectView={setActiveView}
+            alertsCount={userAlerts.length}
+            contactsCount={contacts.length}
+            historyCount={userAlerts.length}
+            health={health}
+            auth={auth}
+            onQuickSosModal={() => setTriggerModalOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
 
-        {isDemoMode && (
-          <div className="mx-6 mt-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-800">
-            <span className="flex items-center gap-2 font-medium">
-              <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                Backend non détecté — <strong>Mode Démo</strong> actif. Lancez{' '}
-                <code className="font-mono">start-all.bat</code> pour connecter Spring Boot.
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={loadAllData}
-              className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11.5px] cursor-pointer"
-            >
-              Reconnecter
-            </button>
-          </div>
-        )}
-
-        <main className="flex-1 px-6 pt-6 pb-10 max-w-[1600px] w-full mx-auto">
-          {activeView === 'dashboard' && (
-            <DashboardView
-              alerts={allAlerts}
-              activeAlerts={activeAlerts}
-              contacts={contacts}
+          <div className="flex-1 min-w-0 flex flex-col">
+            <TopHeader
+              searchQuery={globalSearch}
+              onSearchChange={setGlobalSearch}
+              health={health}
+              isDemoMode={isDemoMode}
               auth={auth}
-              selectedAlert={selectedAlert}
-              pickedCoords={pickedCoords}
-              onSelectAlert={setSelectedAlert}
-              onPickCoords={(lat, lng) => setPickedCoords({ lat, lng })}
-              onTriggerSos={handleTriggerSos}
-              onUpdateActiveLocation={handleUpdateLocation}
-              onNavigate={setActiveView}
-              onInspectAlert={setInspectAlert}
-              onOpenAddContact={() => setAddContactOpen(true)}
-              submitting={submitting}
+              onOpenSettings={() => setSettingsOpen(true)}
             />
-          )}
 
-          {activeView === 'alerts' && (
-            <AlertsTableView
-              alerts={allAlerts}
-              globalSearch={globalSearch}
-              onRefresh={loadAllData}
-              onOpenTriggerModal={() => setTriggerModalOpen(true)}
-              onInspectAlert={setInspectAlert}
-              onCancelAlert={handleCancelAlert}
-              onResolveAlert={handleResolveAlert}
-              loading={loading}
-            />
-          )}
+            {isDemoMode && (
+              <div className="mx-6 mt-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[12px] text-amber-800">
+                <span className="flex items-center gap-2 font-medium">
+                  <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    Backend non détecté — <strong>Mode Démo</strong> actif. Lancez{' '}
+                    <code className="font-mono">start-all.bat</code> pour connecter Spring Boot.
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={loadAllData}
+                  className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11.5px] cursor-pointer"
+                >
+                  Reconnecter
+                </button>
+              </div>
+            )}
 
-          {activeView === 'contacts' && (
-            <ContactsView
-              contacts={contacts}
-              globalSearch={globalSearch}
-              onOpenAddModal={() => setAddContactOpen(true)}
-              onDeleteContact={handleDeleteContact}
-              onTestNotifyContact={handleNotifyContact}
-            />
-          )}
+            <main className="flex-1 px-6 pt-6 pb-10 max-w-[1600px] w-full mx-auto">
+              {activeView === 'dashboard' && (
+                <DashboardView
+                  alerts={userAlerts}
+                  activeAlerts={userAlerts.filter(
+                    (a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS'
+                  )}
+                  contacts={contacts}
+                  auth={auth}
+                  selectedAlert={selectedAlert}
+                  pickedCoords={pickedCoords}
+                  onSelectAlert={setSelectedAlert}
+                  onPickCoords={(lat, lng) => setPickedCoords({ lat, lng })}
+                  onTriggerSos={handleTriggerSos}
+                  onUpdateActiveLocation={handleUpdateLocation}
+                  onNavigate={setActiveView}
+                  onInspectAlert={setInspectAlert}
+                  onOpenAddContact={() => setAddContactOpen(true)}
+                  submitting={submitting}
+                />
+              )}
 
-          {activeView === 'history' && (
-            <HistoryAdminView
-              myAlerts={myAlerts}
-              activeAlerts={activeAlerts}
-              globalSearch={globalSearch}
-              onBackToMap={() => setActiveView('dashboard')}
-              onInspectAlert={setInspectAlert}
-              onResolveAlert={handleResolveAlert}
-              onCancelAlert={handleCancelAlert}
-            />
-          )}
-        </main>
-      </div>
+              {activeView === 'alerts' && (
+                <AlertsTableView
+                  alerts={userAlerts}
+                  globalSearch={globalSearch}
+                  onRefresh={loadAllData}
+                  onOpenTriggerModal={() => setTriggerModalOpen(true)}
+                  onInspectAlert={setInspectAlert}
+                  onCancelAlert={handleCancelAlert}
+                  loading={loading}
+                />
+              )}
+
+              {activeView === 'contacts' && (
+                <ContactsView
+                  contacts={contacts}
+                  globalSearch={globalSearch}
+                  onOpenAddModal={() => setAddContactOpen(true)}
+                  onDeleteContact={handleDeleteContact}
+                  onTestNotifyContact={handleNotifyContact}
+                />
+              )}
+
+              {activeView === 'history' && (
+                <HistoryAdminView
+                  myAlerts={userAlerts}
+                  globalSearch={globalSearch}
+                  onBackToMap={() => setActiveView('dashboard')}
+                  onInspectAlert={setInspectAlert}
+                  onCancelAlert={handleCancelAlert}
+                />
+              )}
+            </main>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <TriggerSosModal
@@ -498,13 +558,11 @@ export default function App() {
         health={health}
         onClose={() => setSettingsOpen(false)}
         onUpdateAuth={setAuth}
-        onKeycloakLogin={handleKeycloakLogin}
-        onKeycloakLogout={handleKeycloakLogout}
         onRefreshAll={loadAllData}
       />
 
       {/* Toast Notifications */}
-      <div className="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm w-full pointer-events-none">
+      <div className="fixed bottom-5 right-5 z-[1300] space-y-2 max-w-sm w-full pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -534,6 +592,6 @@ export default function App() {
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }

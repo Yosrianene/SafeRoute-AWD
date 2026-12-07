@@ -22,7 +22,7 @@ interface AlertsTableViewProps {
   onOpenTriggerModal: () => void;
   onInspectAlert: (alert: SosAlert) => void;
   onCancelAlert: (id: number) => Promise<void>;
-  onResolveAlert: (id: number) => Promise<void>;
+  onResolveAlert?: (id: number) => Promise<void>;
   loading: boolean;
 }
 
@@ -190,7 +190,7 @@ export const AlertsTableView: React.FC<AlertsTableViewProps> = ({
                           <span>Voir &amp; Suivre</span>
                         </button>
 
-                        {isOpen && (
+                        {isOpen && onResolveAlert && (
                           <button
                             type="button"
                             onClick={() => onResolveAlert(alert.id)}

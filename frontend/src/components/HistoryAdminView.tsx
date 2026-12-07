@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar,
-  CheckCircle2,
   Clock,
   MapPin,
   ShieldCheck,
@@ -19,56 +18,53 @@ import { getCachedPlaceName } from '../utils/geocoding';
 
 interface HistoryAdminViewProps {
   myAlerts: SosAlert[];
-  activeAlerts: SosAlert[];
   globalSearch: string;
   onBackToMap: () => void;
   onInspectAlert: (alert: SosAlert) => void;
-  onResolveAlert: (id: number) => Promise<void>;
   onCancelAlert: (id: number) => Promise<void>;
 }
 
 export const HistoryAdminView: React.FC<HistoryAdminViewProps> = ({
   myAlerts,
-  activeAlerts,
   globalSearch,
   onBackToMap,
   onInspectAlert,
-  onResolveAlert,
   onCancelAlert,
 }) => {
-  const [scope, setScope] = useState<'all' | 'active' | 'mine'>('all');
+  const [scope, setScope] = useState<'all' | 'open' | 'closed'>('all');
 
   const items = useMemo(() => {
-    const map = new Map<number, SosAlert>();
-    if (scope === 'all' || scope === 'mine') {
-      myAlerts.forEach((a) => map.set(a.id, a));
-    }
-    if (scope === 'all' || scope === 'active') {
-      activeAlerts.forEach((a) => map.set(a.id, a));
-    }
     const q = globalSearch.trim().toLowerCase();
-    return Array.from(map.values())
-      .filter(
-        (a) =>
+    return myAlerts
+      .filter((a) => {
+        const isOpen = a.statut === 'ACTIVE' || a.statut === 'EN_COURS';
+        if (scope === 'open' && !isOpen) return false;
+        if (scope === 'closed' && isOpen) return false;
+        return (
           !q ||
           (a.message || '').toLowerCase().includes(q) ||
           a.statut.toLowerCase().includes(q) ||
-          String(a.id).includes(q)
-      )
+          String(a.id).includes(q) ||
+          getCachedPlaceName(a.latitude, a.longitude).toLowerCase().includes(q)
+        );
+      })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [myAlerts, activeAlerts, scope, globalSearch]);
+  }, [myAlerts, scope, globalSearch]);
+
+  const openCount = myAlerts.filter((a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS').length;
+  const closedCount = myAlerts.length - openCount;
 
   return (
     <div className="space-y-5">
-      {/* Header Row — Exact Screenshot 3 "Historique des Déplacements" */}
+      {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[21px] font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
             <Clock className="w-5 h-5 text-slate-700" />
-            <span>Historique &amp; Supervision SOS</span>
+            <span>Mon Historique SOS</span>
           </h1>
           <p className="text-[12.5px] text-slate-500 mt-0.5">
-            Journal complet des alertes récentes avec lieux, statuts et actions d&apos;intervention (Citoyen &amp; Admin).
+            Consultez toutes vos alertes SOS passées et en cours, avec le lieu et le statut de prise en charge.
           </p>
         </div>
 
@@ -92,29 +88,29 @@ export const HistoryAdminView: React.FC<HistoryAdminViewProps> = ({
               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Journal complet
+          Toutes mes alertes • {myAlerts.length}
         </button>
         <button
           type="button"
-          onClick={() => setScope('active')}
+          onClick={() => setScope('open')}
           className={`px-3.5 py-1.5 rounded-xl text-[12px] font-semibold border transition-colors cursor-pointer ${
-            scope === 'active'
+            scope === 'open'
               ? 'bg-rose-50 border-rose-200 text-rose-600'
               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Alertes Actives ADMIN (/sos/active) • {activeAlerts.length}
+          En cours / Actives • {openCount}
         </button>
         <button
           type="button"
-          onClick={() => setScope('mine')}
+          onClick={() => setScope('closed')}
           className={`px-3.5 py-1.5 rounded-xl text-[12px] font-semibold border transition-colors cursor-pointer ${
-            scope === 'mine'
+            scope === 'closed'
               ? 'bg-sky-50 border-sky-200 text-sky-600'
               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Mes alertes (/sos/me) • {myAlerts.length}
+          Clôturées (Résolues / Annulées) • {closedCount}
         </button>
       </div>
 
@@ -182,25 +178,14 @@ export const HistoryAdminView: React.FC<HistoryAdminViewProps> = ({
                   {formatDateTime(alert.date)}
                 </span>
 
-                {isOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => onResolveAlert(alert.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-[12px] font-bold shadow-2xs transition-colors cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Résoudre</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onInspectAlert(alert)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-[12px] font-bold shadow-2xs transition-colors cursor-pointer"
-                  >
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>Détails</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onInspectAlert(alert)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-[12px] font-bold shadow-2xs transition-colors cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>Détails</span>
+                </button>
 
                 <button
                   type="button"

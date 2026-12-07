@@ -73,3 +73,18 @@ export interface AuthConfig {
 }
 
 export type ActiveView = 'dashboard' | 'alerts' | 'contacts' | 'history';
+
+export type PortalMode = 'user' | 'admin';
+
+export type AdminTab = 'users' | 'alerts';
+
+export interface AdminUserOverview {
+  userId: number;
+  totalAlerts: number;
+  activeAlerts: number;
+  resolvedAlerts: number;
+  cancelledAlerts: number;
+  contactsCount: number;
+  lastAlertDate: string | null;
+  alerts: SosAlert[];
+}

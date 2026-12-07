@@ -53,7 +53,7 @@ public class GatewaySecurityConfig {
                                 "/sos-service/actuator/info"
                         ).permitAll()
                         .pathMatchers("/actuator/metrics/**", "/actuator/loggers/**").hasRole("ADMIN")
-                        .pathMatchers(HttpMethod.GET, "/sos/active", "/sos-service/sos/active").hasRole("ADMIN")
+                        .pathMatchers(HttpMethod.GET, "/sos/active", "/sos-service/sos/active", "/sos/admin/**", "/sos-service/sos/admin/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.PUT, "/sos/*/resolve", "/sos-service/sos/*/resolve").hasRole("ADMIN")
                         .pathMatchers("/sos/**", "/emergency/**", "/sos-service/**").authenticated()
                         .anyExchange().authenticated()

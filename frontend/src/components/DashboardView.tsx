@@ -214,7 +214,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {alerts.length}
             </p>
             <p className="text-[11px] font-semibold text-blue-600 mt-0.5 truncate">
-              Suivi &amp; Admin
+              Mon historique
             </p>
           </div>
         </button>

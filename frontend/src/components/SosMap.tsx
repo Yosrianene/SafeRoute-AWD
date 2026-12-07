@@ -195,7 +195,7 @@ export const SosMap: React.FC<SosMapProps> = ({
   const focusAlert = selectedAlert || alerts[0] || null;
 
   return (
-    <div className="relative rounded-2xl overflow-hidden border border-slate-200/90 bg-slate-100 shadow-sm h-[370px]">
+    <div className="relative isolate z-0 rounded-2xl overflow-hidden border border-slate-200/90 bg-slate-100 shadow-sm h-[370px]">
       <div ref={mapContainerRef} className="w-full h-full" />
 
       {/* Floating Info Bubble (matching Screenshot 4's '9 min / 4.7 km' floating pill!) */}

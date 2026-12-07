@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
-  KeyRound,
-  LogOut,
   MapPin,
   Navigation,
   Save,
   Server,
-  ShieldCheck,
   Siren,
   UserPlus,
   X,
@@ -58,7 +55,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[1200] bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-visible">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/50 rounded-t-2xl">
           <div className="flex items-center gap-2.5">
@@ -181,7 +178,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
   const isOpen = alert.statut === 'ACTIVE' || alert.statut === 'EN_COURS';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[1200] bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-visible">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-2.5">
@@ -350,7 +347,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[1200] bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -462,7 +459,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
   );
 };
 
-// ==================== SETTINGS & KEYCLOAK JWT MODAL ====================
+// ==================== SETTINGS MODAL ====================
 
 interface SettingsAuthModalProps {
   open: boolean;
@@ -470,8 +467,6 @@ interface SettingsAuthModalProps {
   health: ServicesHealth;
   onClose: () => void;
   onUpdateAuth: (next: AuthConfig) => void;
-  onKeycloakLogin: (username: string, password: string) => Promise<void>;
-  onKeycloakLogout: () => void;
   onRefreshAll: () => void;
 }
 
@@ -481,18 +476,12 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
   health,
   onClose,
   onUpdateAuth,
-  onKeycloakLogin,
-  onKeycloakLogout,
   onRefreshAll,
 }) => {
-  const [kcUser, setKcUser] = useState('admin');
-  const [kcPass, setKcPass] = useState('admin123');
-  const [kcLoading, setKcLoading] = useState(false);
-
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[1200] bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -501,7 +490,7 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
             </span>
             <div>
               <h2 className="text-[15px] font-extrabold text-slate-900">
-                Connexion Backend &amp; Keycloak
+                Paramètres &amp; Connexion Backend
               </h2>
               <p className="text-[11.5px] text-slate-400">
                 Spring Boot {health.springBootVersion} • Gateway (8080) • MS4 (8084)
@@ -571,94 +560,6 @@ export const SettingsAuthModal: React.FC<SettingsAuthModalProps> = ({
                 className="mt-1 w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[12.5px] font-semibold"
               />
             </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12.5px] font-bold text-slate-800 flex items-center gap-1.5">
-                <KeyRound className="w-4 h-4 text-emerald-600" />
-                Connexion Keycloak (Mode Docker sécurisé)
-              </span>
-              {auth.token && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> JWT Actif
-                </span>
-              )}
-            </div>
-
-            {auth.token ? (
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[12px] text-slate-600">
-                  Connecté : <strong>{auth.username}</strong> ({auth.role}).
-                </p>
-                <button
-                  type="button"
-                  onClick={onKeycloakLogout}
-                  className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Déconnexion
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={kcUser}
-                    onChange={(e) => setKcUser(e.target.value)}
-                    placeholder="user ou admin"
-                    className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-[12.5px]"
-                  />
-                  <input
-                    type="password"
-                    value={kcPass}
-                    onChange={(e) => setKcPass(e.target.value)}
-                    placeholder="user123 / admin123"
-                    className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-[12.5px]"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setKcUser('user');
-                        setKcPass('user123');
-                      }}
-                      className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
-                    >
-                      user
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setKcUser('admin');
-                        setKcPass('admin123');
-                      }}
-                      className="text-[11px] px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
-                    >
-                      admin
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={kcLoading}
-                    onClick={async () => {
-                      setKcLoading(true);
-                      try {
-                        await onKeycloakLogin(kcUser, kcPass);
-                      } finally {
-                        setKcLoading(false);
-                      }
-                    }}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-[12px] font-bold cursor-pointer"
-                  >
-                    {kcLoading ? 'Connexion...' : 'Se connecter'}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="flex items-center justify-end">

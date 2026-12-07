@@ -1,14 +1,17 @@
 package com.saferoute.sos.service;
 
 import com.saferoute.sos.client.dto.UserEmergencyContactDto;
+import com.saferoute.sos.dto.AdminUserOverviewDto;
 import com.saferoute.sos.dto.CreateSosRequest;
 import com.saferoute.sos.dto.PatchSosRequest;
 import com.saferoute.sos.dto.UpdateLocationRequest;
+import com.saferoute.sos.entity.EmergencyContact;
 import com.saferoute.sos.entity.SosAlert;
 import com.saferoute.sos.entity.SosStatus;
 import com.saferoute.sos.exception.BusinessConflictException;
 import com.saferoute.sos.exception.ResourceNotFoundException;
 import com.saferoute.sos.messaging.SosEventPublisher;
+import com.saferoute.sos.repository.EmergencyContactRepository;
 import com.saferoute.sos.repository.SosAlertRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -18,7 +21,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -27,6 +36,7 @@ public class SosService {
     private static final Logger log = LoggerFactory.getLogger(SosService.class);
 
     private final SosAlertRepository sosAlertRepository;
+    private final EmergencyContactRepository emergencyContactRepository;
     private final UserIntegrationService userIntegrationService;
     private final SosEventPublisher sosEventPublisher;
     private final Counter triggeredAlertsCounter;
@@ -35,10 +45,12 @@ public class SosService {
 
     public SosService(
             SosAlertRepository sosAlertRepository,
+            EmergencyContactRepository emergencyContactRepository,
             UserIntegrationService userIntegrationService,
             SosEventPublisher sosEventPublisher,
             MeterRegistry meterRegistry) {
         this.sosAlertRepository = sosAlertRepository;
+        this.emergencyContactRepository = emergencyContactRepository;
         this.userIntegrationService = userIntegrationService;
         this.sosEventPublisher = sosEventPublisher;
         this.triggeredAlertsCounter = Counter.builder("sos.alerts.triggered.total")
@@ -202,6 +214,63 @@ public class SosService {
         return sosAlertRepository.findByStatutInOrderByDateDesc(
                 List.of(SosStatus.ACTIVE, SosStatus.EN_COURS)
         );
+    }
+
+    /**
+     * GET /sos/admin/all : Historique global de toutes les alertes (ADMIN)
+     */
+    @Transactional(readOnly = true)
+    public List<SosAlert> getAllAlertsForAdmin() {
+        return sosAlertRepository.findAllByOrderByDateDesc();
+    }
+
+    /**
+     * GET /sos/admin/users-overview : Vue agrégée par utilisateur (historique complet + nombre et liste des contacts)
+     */
+    @Transactional(readOnly = true)
+    public List<AdminUserOverviewDto> getAdminUsersOverview() {
+        List<SosAlert> allAlerts = sosAlertRepository.findAllByOrderByDateDesc();
+        List<EmergencyContact> allContacts = emergencyContactRepository.findAll();
+
+        Map<Long, List<SosAlert>> alertsByUser = allAlerts.stream()
+                .collect(Collectors.groupingBy(SosAlert::getUserId));
+
+        Map<Long, List<EmergencyContact>> contactsByUser = allContacts.stream()
+                .collect(Collectors.groupingBy(EmergencyContact::getUserId));
+
+        Set<Long> allUserIds = new TreeSet<>();
+        allUserIds.addAll(alertsByUser.keySet());
+        allUserIds.addAll(contactsByUser.keySet());
+
+        List<AdminUserOverviewDto> result = new ArrayList<>();
+        for (Long userId : allUserIds) {
+            List<SosAlert> userAlerts = alertsByUser.getOrDefault(userId, Collections.emptyList());
+            List<EmergencyContact> userContacts = contactsByUser.getOrDefault(userId, Collections.emptyList());
+
+            long activeCount = userAlerts.stream()
+                    .filter(a -> a.getStatut() == SosStatus.ACTIVE || a.getStatut() == SosStatus.EN_COURS)
+                    .count();
+            long resolvedCount = userAlerts.stream()
+                    .filter(a -> a.getStatut() == SosStatus.RESOLUE)
+                    .count();
+            long cancelledCount = userAlerts.stream()
+                    .filter(a -> a.getStatut() == SosStatus.ANNULEE)
+                    .count();
+            LocalDateTime lastDate = userAlerts.isEmpty() ? null : userAlerts.get(0).getDate();
+
+            result.add(new AdminUserOverviewDto(
+                    userId,
+                    userAlerts.size(),
+                    activeCount,
+                    resolvedCount,
+                    cancelledCount,
+                    userContacts.size(),
+                    lastDate,
+                    userAlerts
+            ));
+        }
+
+        return result;
     }
 
     private SosAlert findAlertOrThrow(Long id) {

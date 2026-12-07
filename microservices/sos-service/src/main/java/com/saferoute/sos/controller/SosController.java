@@ -1,5 +1,6 @@
 package com.saferoute.sos.controller;
 
+import com.saferoute.sos.dto.AdminUserOverviewDto;
 import com.saferoute.sos.dto.CreateSosRequest;
 import com.saferoute.sos.dto.PatchSosRequest;
 import com.saferoute.sos.dto.UpdateLocationRequest;
@@ -137,5 +138,25 @@ public class SosController {
     })
     public ResponseEntity<List<SosAlert>> getActiveAlerts() {
         return ResponseEntity.ok(sosService.getActiveAlerts());
+    }
+
+    @GetMapping("/admin/all")
+    @Operation(summary = "Historique complet de toutes les alertes (ADMIN)", description = "Retourne toutes les alertes SOS de tous les utilisateurs, tous statuts confondus.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste complète des alertes"),
+            @ApiResponse(responseCode = "403", description = "Accès réservé au rôle ADMIN (en mode sécurisé Keycloak)")
+    })
+    public ResponseEntity<List<SosAlert>> getAllAlertsForAdmin() {
+        return ResponseEntity.ok(sosService.getAllAlertsForAdmin());
+    }
+
+    @GetMapping("/admin/users-overview")
+    @Operation(summary = "Vue Admin par utilisateur (historique + contacts)", description = "Retourne pour chaque utilisateur son historique complet d'alertes SOS ainsi que le nombre et la liste de ses contacts d'urgence.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Synthèse par utilisateur retournée"),
+            @ApiResponse(responseCode = "403", description = "Accès réservé au rôle ADMIN (en mode sécurisé Keycloak)")
+    })
+    public ResponseEntity<List<AdminUserOverviewDto>> getAdminUsersOverview() {
+        return ResponseEntity.ok(sosService.getAdminUsersOverview());
     }
 }

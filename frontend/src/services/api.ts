@@ -1,4 +1,5 @@
 import type {
+  AdminUserOverview,
   AuthConfig,
   CreateEmergencyContactRequest,
   CreateSosRequest,
@@ -47,14 +48,39 @@ async function requestJson<T>(
 ): Promise<T> {
   const base = getBasePrefix(config);
   const url = `${base}${path}`;
-
-  const response = await fetch(url, {
+  const reqInit: RequestInit = {
     ...options,
     headers: {
       ...buildHeaders(config, Boolean(options.body)),
       ...(options.headers || {}),
     },
-  });
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(url, reqInit);
+  } catch (err) {
+    if (config.backendTarget === 'gateway') {
+      response = await fetch(`/api/direct${path}`, reqInit);
+    } else {
+      throw err;
+    }
+  }
+
+  // If API Gateway hasn't synced Eureka registry yet (502/503/504), fallback transparently to MS4 :8084
+  if (
+    config.backendTarget === 'gateway' &&
+    (response.status === 502 || response.status === 503 || response.status === 504)
+  ) {
+    try {
+      const directRes = await fetch(`/api/direct${path}`, reqInit);
+      if (directRes.ok || directRes.status < 500) {
+        response = directRes;
+      }
+    } catch {
+      // keep original gateway response
+    }
+  }
 
   if (response.status === 204) {
     return undefined as T;
@@ -91,6 +117,48 @@ export async function getMyAlerts(config: AuthConfig): Promise<SosAlert[]> {
 
 export async function getActiveAlerts(config: AuthConfig): Promise<SosAlert[]> {
   return requestJson<SosAlert[]>('/sos/active', config);
+}
+
+export async function getAdminAllAlerts(config: AuthConfig): Promise<SosAlert[]> {
+  return requestJson<SosAlert[]>('/sos/admin/all', config);
+}
+
+export async function getAdminUsersOverview(config: AuthConfig): Promise<AdminUserOverview[]> {
+  return requestJson<AdminUserOverview[]>('/sos/admin/users-overview', config);
+}
+
+export function buildAdminOverviewFromData(
+  alerts: SosAlert[],
+  contacts: EmergencyContact[]
+): AdminUserOverview[] {
+  const userIds = new Set<number>();
+  alerts.forEach((a) => userIds.add(a.userId));
+  contacts.forEach((c) => userIds.add(c.userId));
+
+  return Array.from(userIds)
+    .sort((a, b) => a - b)
+    .map((userId) => {
+      const userAlerts = alerts
+        .filter((a) => a.userId === userId)
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      const userContacts = contacts.filter((c) => c.userId === userId);
+      const activeCount = userAlerts.filter(
+        (a) => a.statut === 'ACTIVE' || a.statut === 'EN_COURS'
+      ).length;
+      const resolvedCount = userAlerts.filter((a) => a.statut === 'RESOLUE').length;
+      const cancelledCount = userAlerts.filter((a) => a.statut === 'ANNULEE').length;
+
+      return {
+        userId,
+        totalAlerts: userAlerts.length,
+        activeAlerts: activeCount,
+        resolvedAlerts: resolvedCount,
+        cancelledAlerts: cancelledCount,
+        contactsCount: userContacts.length,
+        lastAlertDate: userAlerts[0]?.date ?? null,
+        alerts: userAlerts,
+      };
+    });
 }
 
 export async function getAlertById(id: number, config: AuthConfig): Promise<SosAlert> {
