@@ -76,12 +76,19 @@ export function getStatusMeta(statut: SosStatus): {
 }
 
 export const TUNISIA_PRESETS = [
+  { label: 'ESPRIT / El Ghazela, Ariana', lat: 36.8986, lng: 10.1897 },
   { label: 'Avenue Habib Bourguiba, Tunis', lat: 36.8002, lng: 10.1806 },
   { label: 'Station Métro République, Tunis', lat: 36.8065, lng: 10.1815 },
   { label: 'Centre Urbain Nord, Tunis', lat: 36.8439, lng: 10.1972 },
-  { label: 'ESPRIT / El Ghazela, Ariana', lat: 36.8986, lng: 10.1897 },
   { label: 'Les Berges du Lac 2, Tunis', lat: 36.8419, lng: 10.2683 },
   { label: 'La Marsa Plage, Tunis', lat: 36.8891, lng: 10.3229 },
+  { label: 'Ariana Centre, Ariana', lat: 36.8625, lng: 10.1956 },
+  { label: 'Ennasr 2, Ariana', lat: 36.8576, lng: 10.1636 },
+  { label: 'Le Bardo, Tunis', lat: 36.8092, lng: 10.1406 },
+  { label: 'El Menzah, Tunis', lat: 36.8421, lng: 10.1724 },
+  { label: 'Carthage, Tunis', lat: 36.8529, lng: 10.3233 },
+  { label: 'Sousse Centre, Sousse', lat: 35.8256, lng: 10.6369 },
+  { label: 'Sfax Centre, Sfax', lat: 34.7406, lng: 10.7603 },
 ];
 
 export function guessAreaName(lat: number, lng: number): string {

@@ -10,11 +10,10 @@ import {
 } from 'lucide-react';
 import type { SosAlert, SosStatus } from '../types/sos';
 import {
-  formatCoord,
   formatDateTime,
   getStatusMeta,
-  guessAreaName,
 } from '../utils/format';
+import { getCachedPlaceName } from '../utils/geocoding';
 
 interface AlertsTableViewProps {
   alerts: SosAlert[];
@@ -46,7 +45,7 @@ export const AlertsTableView: React.FC<AlertsTableViewProps> = ({
     return alerts.filter((a) => {
       if (statusFilter !== 'ALL' && a.statut !== statusFilter) return false;
       if (!combinedSearch) return true;
-      const area = guessAreaName(a.latitude, a.longitude).toLowerCase();
+      const area = getCachedPlaceName(a.latitude, a.longitude).toLowerCase();
       return (
         String(a.id).includes(combinedSearch) ||
         (a.message || '').toLowerCase().includes(combinedSearch) ||
@@ -138,8 +137,7 @@ export const AlertsTableView: React.FC<AlertsTableViewProps> = ({
               <tr className="border-b border-slate-100 bg-slate-50/50 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                 <th className="py-3.5 px-4">ID</th>
                 <th className="py-3.5 px-4">Message d&apos;alerte</th>
-                <th className="py-3.5 px-4">Zone / Départ</th>
-                <th className="py-3.5 px-4">Coordonnées GPS</th>
+                <th className="py-3.5 px-4">Lieu / Zone</th>
                 <th className="py-3.5 px-4">Citoyen</th>
                 <th className="py-3.5 px-4">Date</th>
                 <th className="py-3.5 px-4">Statut</th>
@@ -161,14 +159,8 @@ export const AlertsTableView: React.FC<AlertsTableViewProps> = ({
                     </td>
                     <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-sky-500" />
-                        {guessAreaName(alert.latitude, alert.longitude)}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-[11.5px] whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 text-slate-600">
-                        <span className="w-2 h-2 rounded-full bg-rose-400" />
-                        {formatCoord(alert.latitude)}, {formatCoord(alert.longitude)}
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        {getCachedPlaceName(alert.latitude, alert.longitude)}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
@@ -226,7 +218,7 @@ export const AlertsTableView: React.FC<AlertsTableViewProps> = ({
 
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 text-[13px]">
+                  <td colSpan={7} className="py-12 text-center text-slate-400 text-[13px]">
                     Aucune alerte SOS ne correspond à votre filtre.
                   </td>
                 </tr>

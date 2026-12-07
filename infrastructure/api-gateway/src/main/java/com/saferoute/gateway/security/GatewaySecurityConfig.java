@@ -36,10 +36,16 @@ public class GatewaySecurityConfig {
         http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
+                        .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers(
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/actuator/info",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/webjars/**",
+                                "/v3/api-docs/**",
+                                "/fallback/**",
                                 "/sos-service/swagger-ui/**",
                                 "/sos-service/swagger-ui.html",
                                 "/sos-service/v3/api-docs/**",

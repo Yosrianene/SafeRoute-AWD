@@ -3,7 +3,7 @@
 **Étudiante responsable :** Imen  
 **Projet :** Safe Route (Module AWD — Architecture Web Distribuée, 4A ESPRIT)  
 **Microservice :** `MS4 – SoS Service` (Gestion des urgences SOS & contacts d'urgence)  
-**Stack :** Spring Boot `4.0.10` · Spring Cloud `2025.1.4` · Java `17` · Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak · PostgreSQL / H2 · Docker Compose · OpenAPI / Swagger
+**Stack :** Spring Boot `3.5.16` · Spring Cloud `2025.0.3` · Java `17` · Eureka · Spring Cloud Gateway · OpenFeign · RabbitMQ · Keycloak · PostgreSQL / H2 · Docker Compose · OpenAPI / Swagger
 
 ---
 

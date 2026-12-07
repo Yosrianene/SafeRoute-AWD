@@ -5,7 +5,6 @@ import {
   Car,
   ChevronRight,
   Clock,
-  Crosshair,
   Flame,
   HeartPulse,
   Navigation,
@@ -19,9 +18,9 @@ import type { ActiveView, AuthConfig, EmergencyContact, SosAlert } from '../type
 import {
   formatRelativeTime,
   getStatusMeta,
-  guessAreaName,
-  TUNISIA_PRESETS,
 } from '../utils/format';
+import { getCachedPlaceName } from '../utils/geocoding';
+import { LocationPicker } from './LocationPicker';
 import { SosMap } from './SosMap';
 
 interface DashboardViewProps {
@@ -133,19 +132,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setSelectedType(typeId);
     const found = EMERGENCY_TYPES.find((t) => t.id === typeId);
     if (found) setMessage(found.defaultMsg);
-  };
-
-  const handleUseBrowserGps = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        onPickCoords(
-          Number(pos.coords.latitude.toFixed(5)),
-          Number(pos.coords.longitude.toFixed(5))
-        );
-      },
-      () => onPickCoords(36.8065, 10.1815)
-    );
   };
 
   const handleQuickSubmit = async (e?: React.FormEvent) => {
@@ -311,7 +297,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             {alert.message || `Alerte SOS #${alert.id}`}
                           </p>
                           <p className="text-[11px] text-slate-400 truncate">
-                            {guessAreaName(alert.latitude, alert.longitude)}
+                            {getCachedPlaceName(alert.latitude, alert.longitude)}
                           </p>
                         </div>
                       </div>
@@ -437,71 +423,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               })}
             </div>
 
-            {/* Coordonnées GPS */}
-            <div className="space-y-2.5 pt-1">
-              <div>
-                <label className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
-                  Latitude GPS
-                </label>
-                <div className="mt-1 flex items-center gap-2">
-                  <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500/15">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-                    <input
-                      type="number"
-                      step="0.0001"
-                      value={pickedCoords.lat}
-                      onChange={(e) =>
-                        onPickCoords(parseFloat(e.target.value) || 0, pickedCoords.lng)
-                      }
-                      className="w-full bg-transparent text-[12.5px] font-semibold text-slate-800 focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleUseBrowserGps}
-                    title="Utiliser ma position GPS"
-                    className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-600 transition-colors cursor-pointer"
-                  >
-                    <Crosshair className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
-                  Longitude GPS &amp; Zone
-                </label>
-                <div className="mt-1 flex items-center gap-2 px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500/15">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
-                  <input
-                    type="number"
-                    step="0.0001"
-                    value={pickedCoords.lng}
-                    onChange={(e) =>
-                      onPickCoords(pickedCoords.lat, parseFloat(e.target.value) || 0)
-                    }
-                    className="w-full bg-transparent text-[12.5px] font-semibold text-slate-800 focus:outline-none"
-                  />
-                  <select
-                    aria-label="Choisir une zone en Tunisie"
-                    onChange={(e) => {
-                      const preset = TUNISIA_PRESETS[Number(e.target.value)];
-                      if (preset) onPickCoords(preset.lat, preset.lng);
-                    }}
-                    defaultValue=""
-                    className="text-[11px] bg-white border border-slate-200 rounded-lg px-1.5 py-1 text-slate-600 focus:outline-none cursor-pointer max-w-[115px]"
-                  >
-                    <option value="" disabled>
-                      Lieu rapide...
-                    </option>
-                    {TUNISIA_PRESETS.map((p, idx) => (
-                      <option key={p.label} value={idx}>
-                        {p.label.split(',')[0]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+            {/* Sélection du lieu (sans latitude / longitude) */}
+            <div className="space-y-3 pt-1">
+              <LocationPicker
+                lat={pickedCoords.lat}
+                lng={pickedCoords.lng}
+                onChange={(lat, lng) => onPickCoords(lat, lng)}
+                label="Lieu de l'urgence"
+                compact
+              />
 
               <div>
                 <label className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
@@ -542,7 +472,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50/70 disabled:opacity-50 border border-emerald-200 text-emerald-700 text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>Mettre à jour GPS (Alerte #{latestOpenAlert.id})</span>
+                  <span>Mettre à jour le lieu (Alerte #{latestOpenAlert.id})</span>
                 </button>
               )}
             </div>

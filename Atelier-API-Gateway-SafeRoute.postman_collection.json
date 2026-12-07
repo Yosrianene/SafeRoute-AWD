@@ -1,0 +1,377 @@
+{
+  "info": {
+    "_postman_id": "a7f3c8e2-4b6d-4f1a-9e2b-5c8d1f3a4e60",
+    "name": "Atelier API Gateway - Safe Route (MS4 SoS Service)",
+    "description": "Collection Postman pour l'Atelier n°6 (API Gateway) — Toutes les requêtes passent par le point d'entrée unique API Gateway (http://localhost:8080).\n\nVariables de collection :\n- gatewayUrl : http://localhost:8080\n- eurekaUrl : http://localhost:8761\n- keycloakUrl : http://localhost:8180\n- sosId : renseigné automatiquement après POST /sos\n- contactId : renseigné automatiquement après POST /emergency/contacts\n- accessToken : optionnel (mode sécurisé Keycloak)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "eurekaUrl", "value": "http://localhost:8761" },
+    { "key": "keycloakUrl", "value": "http://localhost:8180" },
+    { "key": "userId", "value": "1" },
+    { "key": "sosId", "value": "1" },
+    { "key": "contactId", "value": "1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Infrastructure (Gateway, Eureka & Swagger)",
+      "item": [
+        {
+          "name": "GET Gateway Actuator Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Gateway status UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "GET OpenAPI Docs MS4 via Gateway (Swagger unifié)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('OpenAPI spec retournée', () => pm.expect(pm.response.json().openapi).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/sos-service/v3/api-docs"
+          }
+        },
+        {
+          "name": "GET Eureka Registry Applications",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{eurekaUrl}}/eureka/apps"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. MS4 SoS Service via API Gateway (/sos)",
+      "item": [
+        {
+          "name": "POST Déclencher une alerte SOS (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Alerte créée avec statut ACTIVE', () => pm.expect(body.statut).to.eql('ACTIVE'));",
+                  "if (body.id) { pm.collectionVariables.set('sosId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"latitude\": 36.8065,\n  \"longitude\": 10.1815,\n  \"message\": \"Urgence test via API Gateway (Atelier 6)\"\n}"
+            },
+            "url": "{{gatewayUrl}}/sos"
+          }
+        },
+        {
+          "name": "GET Mes alertes SOS (Route explicite /sos/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Liste retournée', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/sos/me?userId={{userId}}"
+          }
+        },
+        {
+          "name": "GET Mes alertes SOS (Discovery Locator /sos-service/sos/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Liste retournée via Discovery Locator', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/sos-service/sos/me?userId={{userId}}"
+          }
+        },
+        {
+          "name": "GET Alerte par ID (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('ID correspondant', () => pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('sosId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/sos/{{sosId}}"
+          }
+        },
+        {
+          "name": "PUT Mettre à jour la position GPS (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 36.8120,\n  \"longitude\": 10.1890\n}"
+            },
+            "url": "{{gatewayUrl}}/sos/{{sosId}}/location"
+          }
+        },
+        {
+          "name": "GET Alertes actives ADMIN (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Liste des alertes actives', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/sos/active"
+          }
+        },
+        {
+          "name": "PUT Résoudre l'alerte ADMIN (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Statut RESOLUE', () => pm.expect(pm.response.json().statut).to.eql('RESOLUE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/sos/{{sosId}}/resolve"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Module Emergency Contacts via API Gateway (/emergency)",
+      "item": [
+        {
+          "name": "GET Contacts d'urgence (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Liste de contacts', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/emergency/contacts?userId={{userId}}"
+          }
+        },
+        {
+          "name": "POST Ajouter un contact d'urgence (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) { pm.collectionVariables.set('contactId', body.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 1,\n  \"nom\": \"Ahmed Ben Salah\",\n  \"telephone\": \"+216 55 123 456\",\n  \"relation\": \"Frère\"\n}"
+            },
+            "url": "{{gatewayUrl}}/emergency/contacts"
+          }
+        },
+        {
+          "name": "DELETE Supprimer le contact d'urgence créé (via Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "disabled": true }
+            ],
+            "url": "{{gatewayUrl}}/emergency/contacts/{{contactId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Bonus — Résilience & Keycloak (Optionnel)",
+      "item": [
+        {
+          "name": "GET Endpoint Fallback Circuit Breaker (/fallback/sos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 503 Service Unavailable', () => pm.response.to.have.status(503));",
+                  "pm.test('Mode dégradé = true', () => pm.expect(pm.response.json().degraded).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{gatewayUrl}}/fallback/sos"
+          }
+        },
+        {
+          "name": "POST Obtenir JWT Keycloak (admin / admin123)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.access_token) { pm.collectionVariables.set('accessToken', body.access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password", "type": "text" },
+                { "key": "client_id", "value": "saferoute-client", "type": "text" },
+                { "key": "username", "value": "admin", "type": "text" },
+                { "key": "password", "value": "admin123", "type": "text" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/saferoute/protocol/openid-connect/token"
+          }
+        }
+      ]
+    }
+  ]
+}

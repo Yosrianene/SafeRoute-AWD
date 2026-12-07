@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
-  Crosshair,
   KeyRound,
   LogOut,
   MapPin,
@@ -21,7 +20,8 @@ import type {
   SosAlert,
   SosStatus,
 } from '../types/sos';
-import { formatDateTime, getStatusMeta, TUNISIA_PRESETS } from '../utils/format';
+import { formatDateTime, getStatusMeta } from '../utils/format';
+import { LocationPicker } from './LocationPicker';
 
 // ==================== TRIGGER SOS MODAL ====================
 
@@ -57,18 +57,10 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
 
   if (!open) return null;
 
-  const handleLocate = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setLat(Number(pos.coords.latitude.toFixed(5)));
-      setLng(Number(pos.coords.longitude.toFixed(5)));
-    });
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/50">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-visible">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/50 rounded-t-2xl">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-sm">
               <Siren className="w-5 h-5" />
@@ -78,7 +70,7 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
                 Déclencher une Alerte SOS
               </h2>
               <p className="text-[11.5px] text-slate-500">
-                Envoi de votre position GPS aux secours et contacts d&apos;urgence
+                Choisissez votre lieu pour prévenir les secours et vos contacts d&apos;urgence
               </p>
             </div>
           </div>
@@ -99,64 +91,15 @@ export const TriggerSosModal: React.FC<TriggerSosModalProps> = ({
           }}
           className="p-5 space-y-4"
         >
-          <div className="flex flex-wrap gap-1.5">
-            {TUNISIA_PRESETS.slice(0, 4).map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => {
-                  setLat(p.lat);
-                  setLng(p.lng);
-                }}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[11px] font-semibold transition-colors cursor-pointer"
-              >
-                📍 {p.label.split(',')[0]}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Latitude
-              </label>
-              <input
-                type="number"
-                step="0.00001"
-                required
-                min={-90}
-                max={90}
-                value={lat}
-                onChange={(e) => setLat(parseFloat(e.target.value))}
-                className="mt-1 w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[13px] font-semibold focus:outline-none focus:border-emerald-400"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Longitude
-              </label>
-              <div className="mt-1 flex gap-1.5">
-                <input
-                  type="number"
-                  step="0.00001"
-                  required
-                  min={-180}
-                  max={180}
-                  value={lng}
-                  onChange={(e) => setLng(parseFloat(e.target.value))}
-                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[13px] font-semibold focus:outline-none focus:border-emerald-400"
-                />
-                <button
-                  type="button"
-                  onClick={handleLocate}
-                  title="Ma position GPS"
-                  className="px-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 cursor-pointer"
-                >
-                  <Crosshair className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
+          <LocationPicker
+            lat={lat}
+            lng={lng}
+            onChange={(nextLat, nextLng) => {
+              setLat(nextLat);
+              setLng(nextLng);
+            }}
+            label="Lieu de l'urgence"
+          />
 
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -239,8 +182,8 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-visible">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <MapPin className="w-5 h-5" />
@@ -271,34 +214,17 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Latitude GPS
-              </label>
-              <input
-                type="number"
-                step="0.00001"
-                value={lat}
-                disabled={!isOpen}
-                onChange={(e) => setLat(parseFloat(e.target.value))}
-                className="mt-1 w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[13px] font-semibold disabled:opacity-60"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Longitude GPS
-              </label>
-              <input
-                type="number"
-                step="0.00001"
-                value={lng}
-                disabled={!isOpen}
-                onChange={(e) => setLng(parseFloat(e.target.value))}
-                className="mt-1 w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-[13px] font-semibold disabled:opacity-60"
-              />
-            </div>
-          </div>
+          <LocationPicker
+            lat={lat}
+            lng={lng}
+            onChange={(nextLat, nextLng) => {
+              setLat(nextLat);
+              setLng(nextLng);
+            }}
+            label="Lieu de l'alerte"
+            disabled={!isOpen}
+            showQuickChips={isOpen}
+          />
 
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -348,7 +274,7 @@ export const AlertDetailModal: React.FC<AlertDetailModalProps> = ({
                 className="py-2 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Navigation className="w-3.5 h-3.5" />
-                <span>Mettre à jour GPS</span>
+                <span>Mettre à jour le lieu</span>
               </button>
 
               <button

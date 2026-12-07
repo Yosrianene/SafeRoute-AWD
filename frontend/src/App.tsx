@@ -201,12 +201,12 @@ export default function App() {
           list.map((a) => (a.id === id ? { ...a, latitude, longitude } : a));
         setMyAlerts(updateList);
         setActiveAlerts(updateList);
-        pushToast('success', `Position GPS de l'alerte #${id} mise à jour.`);
+        pushToast('success', `Lieu de l'alerte #${id} mis à jour.`);
         return;
       }
       const updated = await updateAlertLocation(id, { latitude, longitude }, auth);
       setSelectedAlert(updated);
-      pushToast('success', `Position GPS de l'alerte #${id} mise à jour.`);
+      pushToast('success', `Lieu de l'alerte #${id} mis à jour.`);
       await loadAllData();
     } catch (err) {
       pushToast(

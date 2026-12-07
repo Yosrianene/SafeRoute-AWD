@@ -11,12 +11,11 @@ import {
 } from 'lucide-react';
 import type { SosAlert } from '../types/sos';
 import {
-  formatCoord,
   formatDateTime,
   formatRelativeTime,
   getStatusMeta,
-  guessAreaName,
 } from '../utils/format';
+import { getCachedPlaceName } from '../utils/geocoding';
 
 interface HistoryAdminViewProps {
   myAlerts: SosAlert[];
@@ -69,7 +68,7 @@ export const HistoryAdminView: React.FC<HistoryAdminViewProps> = ({
             <span>Historique &amp; Supervision SOS</span>
           </h1>
           <p className="text-[12.5px] text-slate-500 mt-0.5">
-            Journal complet des alertes récentes avec coordonnées GPS, statuts et actions d&apos;intervention (Citoyen &amp; Admin).
+            Journal complet des alertes récentes avec lieux, statuts et actions d&apos;intervention (Citoyen &amp; Admin).
           </p>
         </div>
 
@@ -146,7 +145,7 @@ export const HistoryAdminView: React.FC<HistoryAdminViewProps> = ({
                     <span>Alerte #{alert.id}</span>
                     <span className="text-slate-400">→</span>
                     <span className="text-[#0284C7] truncate max-w-[460px]">
-                      {alert.message || guessAreaName(alert.latitude, alert.longitude)}
+                      {alert.message || getCachedPlaceName(alert.latitude, alert.longitude)}
                     </span>
                   </div>
 
@@ -156,9 +155,9 @@ export const HistoryAdminView: React.FC<HistoryAdminViewProps> = ({
                       {formatRelativeTime(alert.date)}
                     </span>
 
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                      {formatCoord(alert.latitude)}, {formatCoord(alert.longitude)}
+                    <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
+                      <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                      {getCachedPlaceName(alert.latitude, alert.longitude)}
                     </span>
 
                     <span

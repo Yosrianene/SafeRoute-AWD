@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Crosshair, Layers, Minus, Plus, Siren } from 'lucide-react';
 import type { SosAlert } from '../types/sos';
-import { formatCoord, formatRelativeTime, getStatusMeta, guessAreaName } from '../utils/format';
+import { formatRelativeTime, getStatusMeta } from '../utils/format';
+import { getCachedPlaceName } from '../utils/geocoding';
 
 interface SosMapProps {
   alerts: SosAlert[];
@@ -122,7 +123,7 @@ export const SosMap: React.FC<SosMapProps> = ({
           </div>
           <p style="font-size:11.5px;color:#475569;margin:0 0 6px 0;line-height:1.35;">${alert.message || 'Alerte d’urgence'}</p>
           <div style="font-size:10.5px;color:#64748B;">
-            📍 ${formatCoord(alert.latitude)}, ${formatCoord(alert.longitude)} • ${formatRelativeTime(alert.date)}
+            📍 ${getCachedPlaceName(alert.latitude, alert.longitude)} • ${formatRelativeTime(alert.date)}
           </div>
         </div>
       `);
@@ -154,7 +155,12 @@ export const SosMap: React.FC<SosMapProps> = ({
 
     pickerMarkerRef.current = L.marker([pickedCoords.lat, pickedCoords.lng], { icon })
       .addTo(map)
-      .bindTooltip('Position SOS sélectionnée', { direction: 'top', offset: [0, -10] });
+      .bindTooltip(getCachedPlaceName(pickedCoords.lat, pickedCoords.lng), {
+        direction: 'top',
+        offset: [0, -10],
+      });
+
+    map.panTo([pickedCoords.lat, pickedCoords.lng], { animate: true });
   }, [pickedCoords]);
 
   // Pan to selected alert
@@ -207,8 +213,7 @@ export const SosMap: React.FC<SosMapProps> = ({
               </span>
             </div>
             <div className="text-[10.5px] text-slate-500">
-              {guessAreaName(focusAlert.latitude, focusAlert.longitude)} ({formatCoord(focusAlert.latitude)},{' '}
-              {formatCoord(focusAlert.longitude)})
+              📍 {getCachedPlaceName(focusAlert.latitude, focusAlert.longitude)}
             </div>
           </div>
         </div>
@@ -271,7 +276,7 @@ export const SosMap: React.FC<SosMapProps> = ({
 
       {/* Subtle hint top-left */}
       <div className="absolute top-3 left-3 z-[400] bg-white/90 backdrop-blur-sm border border-slate-200/80 rounded-lg px-2.5 py-1 text-[10.5px] font-medium text-slate-600 shadow-sm">
-        Cliquez sur la carte pour choisir la position GPS
+        Cliquez sur la carte pour choisir le lieu
       </div>
     </div>
   );

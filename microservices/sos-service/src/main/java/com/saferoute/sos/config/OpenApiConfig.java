@@ -31,9 +31,9 @@ public class OpenApiConfig {
                                 .name("Imen - Responsable MS4 SoS Service")
                                 .email("imen@saferoute.tn")))
                 .servers(List.of(
-                        new Server().url("http://localhost:8084").description("Accès direct au microservice"),
+                        new Server().url("http://localhost:8080").description("Accès via API Gateway (Route explicite - recommandé)"),
                         new Server().url("http://localhost:8080/sos-service").description("Accès via API Gateway (Discovery Locator)"),
-                        new Server().url("http://localhost:8080").description("Accès via API Gateway (Route explicite)")
+                        new Server().url("http://localhost:8084").description("Accès direct au microservice")
                 ))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_SCHEME_NAME, new SecurityScheme()
