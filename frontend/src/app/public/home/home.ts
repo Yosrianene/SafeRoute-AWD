@@ -6,6 +6,7 @@ import { Hero } from './hero/hero';
 import { CompareSection } from './sections/compare-section';
 import { FeaturesCarousel } from './sections/features-carousel';
 import { RouteRail } from './sections/route-rail';
+import { SosSection } from './sections/sos-section';
 import { StepsSection } from './sections/steps-section';
 import { TapeBanner } from './sections/tape-banner';
 
@@ -21,6 +22,7 @@ import { TapeBanner } from './sections/tape-banner';
     CompareSection,
     StepsSection,
     FeaturesCarousel,
+    SosSection,
   ],
   template: `
     <app-public-page>
@@ -32,6 +34,7 @@ import { TapeBanner } from './sections/tape-banner';
         <app-compare-section />
         <app-steps-section />
         <app-features-carousel />
+        <app-sos-section />
       </div>
     </app-public-page>
   `,

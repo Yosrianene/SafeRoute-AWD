@@ -1,0 +1,53 @@
+<section id="sos" class="ld-sec" aria-labelledby="sos-titre">
+  <div class="ld-wrap inner">
+    <div class="text rv">
+      <p class="kicker">Arrêt 5 · SOS d’urgence</p>
+      <h2 id="sos-titre">Si ça tourne mal, un geste suffit.</h2>
+      <ul class="points">
+        <li>Une pression, sans chercher de numéro</li>
+        <li>Vos proches enregistrés sont alertés</li>
+        <li>Les contacts sont préparés avant le trajet</li>
+      </ul>
+      @if (loggedIn) {
+        <a class="cta ld-btn" routerLink="/app/contacts">Ajouter mes contacts d’urgence</a>
+      } @else {
+        <button type="button" class="cta ld-btn" (click)="go('signup')">
+          Ajouter mes contacts d’urgence
+        </button>
+      }
+    </div>
+
+    <div class="scene">
+      <div class="float">
+        <div class="phone">
+          <div class="notch" aria-hidden="true"></div>
+          <p class="hint" aria-live="polite">
+            {{ alerted() ? 'Alerte envoyée (démo)' : 'Appuyez pour tester' }}
+          </p>
+          <div class="sos">
+            <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden="true">
+              <circle class="ring" cx="80" cy="80" r="60" fill="none" stroke="#F87171" stroke-width="3" />
+            </svg>
+            <button
+              type="button"
+              [class.on]="alerted()"
+              aria-label="Tester l’alerte SOS (démonstration)"
+              [attr.aria-pressed]="alerted()"
+              (click)="toggle()"
+            >
+              SOS
+            </button>
+          </div>
+          <ul class="contacts">
+            @for (contact of contacts; track contact) {
+              <li>
+                <span>{{ contact }}</span>
+                <span class="state" [class.on]="alerted()">{{ alerted() ? 'alerté' : 'prêt' }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
