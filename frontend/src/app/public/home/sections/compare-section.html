@@ -13,7 +13,12 @@
     <div class="stage rv">
       <div class="map">
         <!-- Avant : la ville sans information -->
-        <svg class="city" viewBox="0 0 1100 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg
+          class="city"
+          viewBox="0 0 1100 420"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
           <defs>
             <pattern id="cmp-blk-a" width="50" height="40" patternUnits="userSpaceOnUse">
               <rect x="6" y="6" width="38" height="28" rx="3" fill="#151A26" />
@@ -46,7 +51,13 @@
             <circle cx="800" cy="185" r="20" />
             <circle cx="380" cy="330" r="20" />
           </g>
-          <g fill="#8A93A6" font-family="Inter,sans-serif" font-size="22" font-weight="600" text-anchor="middle">
+          <g
+            fill="#8A93A6"
+            font-family="Inter,sans-serif"
+            font-size="22"
+            font-weight="600"
+            text-anchor="middle"
+          >
             <text x="520" y="278">?</text>
             <text x="800" y="193">?</text>
             <text x="380" y="338">?</text>
@@ -57,7 +68,12 @@
 
         <!-- Après : zones à risque, incidents et détour, découpé par la poignée -->
         <div class="after" [style.clip-path]="clip()">
-          <svg class="city" viewBox="0 0 1100 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <svg
+            class="city"
+            viewBox="0 0 1100 420"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
             <defs>
               <pattern id="cmp-blk-b" width="50" height="40" patternUnits="userSpaceOnUse">
                 <rect x="6" y="6" width="38" height="28" rx="3" fill="#122441" />
@@ -76,9 +92,23 @@
               <line x1="450" y1="330" x2="600" y2="210" stroke-width="20" />
               <line x1="750" y1="210" x2="1010" y2="90" stroke-width="20" />
             </g>
-            <circle cx="520" cy="270" r="62" fill="rgba(248,113,113,.18)" stroke="#F87171" stroke-width="2" />
+            <circle
+              cx="520"
+              cy="270"
+              r="62"
+              fill="rgba(248,113,113,.18)"
+              stroke="#F87171"
+              stroke-width="2"
+            />
             <circle class="ring" cx="520" cy="270" r="62" fill="none" stroke="#F87171" />
-            <circle cx="800" cy="185" r="50" fill="rgba(248,113,113,.18)" stroke="#F87171" stroke-width="2" />
+            <circle
+              cx="800"
+              cy="185"
+              r="50"
+              fill="rgba(248,113,113,.18)"
+              stroke="#F87171"
+              stroke-width="2"
+            />
             <circle class="ring" cx="800" cy="185" r="50" fill="none" stroke="#F87171" />
             <path
               d="M90 330 L450 330 L600 210 L750 210 L1010 90"
@@ -101,7 +131,11 @@
               stroke-linejoin="round"
             />
             <circle class="mv" r="8" fill="#E0F7FB">
-              <animateMotion dur="5s" repeatCount="indefinite" path="M90 330 L150 330 L150 390 L900 390 L900 90 L1010 90" />
+              <animateMotion
+                dur="5s"
+                repeatCount="indefinite"
+                path="M90 330 L150 330 L150 390 L900 390 L900 90 L1010 90"
+              />
             </circle>
             <g stroke="#FBBF24" stroke-width="3" stroke-linejoin="round" fill="#3A2A08">
               <path d="M380 312 L398 344 L362 344 Z" />
@@ -110,7 +144,15 @@
             </g>
             <circle cx="90" cy="330" r="11" fill="#EAF0FA" />
             <circle cx="1010" cy="90" r="12" fill="#22C55E" />
-            <circle class="ring" cx="1010" cy="90" r="12" fill="none" stroke="#22C55E" stroke-width="2" />
+            <circle
+              class="ring"
+              cx="1010"
+              cy="90"
+              r="12"
+              fill="none"
+              stroke="#22C55E"
+              stroke-width="2"
+            />
           </svg>
         </div>
 
@@ -127,7 +169,16 @@
         />
         <div class="handle" [style.left.%]="cmp()" aria-hidden="true">
           <div class="knob">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#EAF0FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#EAF0FA"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
             </svg>
           </div>
@@ -147,16 +198,38 @@
           <div class="row tilt">
             <div class="side bad">
               <span class="ic pop">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#F87171"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <path [attr.d]="row.badIcon" />
                 </svg>
               </span>
               <p><span class="tag">Sans SafeRoute </span>{{ row.bad }}</p>
             </div>
-            <div class="num" aria-hidden="true"><span>{{ row.n }}</span></div>
+            <div class="num" aria-hidden="true">
+              <span>{{ row.n }}</span>
+            </div>
             <div class="side">
               <span class="ic pop">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#22D3EE"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <path [attr.d]="row.goodIcon" />
                 </svg>
               </span>
