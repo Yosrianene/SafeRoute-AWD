@@ -83,6 +83,11 @@
   scroll-margin-top: calc(var(--pub-nav) + 28px);
 }
 
+/* Le pied de page suit directement la dernière section */
+.pub main:has(.ld) + app-public-footer .footer {
+  margin-top: 0;
+}
+
 .pub .ld-wrap {
   max-width: 1200px;
   margin: 0 auto;
