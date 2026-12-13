@@ -3,15 +3,18 @@ import { Location } from '@angular/common';
 import { PublicPage } from '../shared/public-page';
 import { scrollToSection } from '../shared/sections';
 import { Hero } from './hero/hero';
+import { RouteRail } from './sections/route-rail';
 
 // Page d'accueil publique (route '') : le hero 3D, puis les sections de la landing.
 // landing.css contient les animations communes (global, limité à .pub).
 @Component({
   selector: 'app-home',
-  imports: [PublicPage, Hero],
+  imports: [PublicPage, Hero, RouteRail],
   template: `
     <app-public-page>
       <div class="ld">
+        <div class="ld-progress px" aria-hidden="true"></div>
+        <app-route-rail />
         <app-hero />
       </div>
     </app-public-page>

@@ -1,0 +1,106 @@
+/* Le rail couvre toute la hauteur de la landing ; seule la colonne de stations est collante */
+:host {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 18px;
+  z-index: 40;
+  width: 150px;
+  pointer-events: none;
+}
+
+.rail {
+  position: sticky;
+  top: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding-left: 2px;
+}
+
+.track {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  width: 2px;
+  background: #1c2b47;
+}
+
+.fill {
+  width: 2px;
+  height: 100%;
+  background: #22d3ee;
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+.stn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #2a3a57;
+  border-radius: 50%;
+  background: #050a16;
+  transition: border-color 0.3s;
+}
+
+.end .dot {
+  border-color: #22c55e;
+}
+
+.on .dot {
+  border-color: #22d3ee;
+}
+
+/* Étiquette : visible au survol, au clavier et sur la station active */
+.st {
+  padding: 4px 10px;
+  border: 1px solid #1c2b47;
+  border-radius: 8px;
+  background: #0b1426;
+  color: #eaf0fa;
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: 0.3s;
+  pointer-events: none;
+}
+
+.stn:hover .st,
+.stn:focus-visible .st,
+.stn.on .st {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (max-width: 1100px) {
+  :host {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st {
+    transition: none;
+  }
+}
