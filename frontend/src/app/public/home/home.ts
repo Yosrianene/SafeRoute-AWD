@@ -4,6 +4,7 @@ import { PublicPage } from '../shared/public-page';
 import { scrollToSection } from '../shared/sections';
 import { Hero } from './hero/hero';
 import { CompareSection } from './sections/compare-section';
+import { CtaBanner } from './sections/cta-banner';
 import { FeaturesCarousel } from './sections/features-carousel';
 import { RouteRail } from './sections/route-rail';
 import { SosSection } from './sections/sos-section';
@@ -25,6 +26,7 @@ import { TrustStrip } from './sections/trust-strip';
     FeaturesCarousel,
     SosSection,
     TrustStrip,
+    CtaBanner,
   ],
   template: `
     <app-public-page>
@@ -38,6 +40,7 @@ import { TrustStrip } from './sections/trust-strip';
         <app-features-carousel />
         <app-sos-section />
         <app-trust-strip />
+        <app-cta-banner />
       </div>
     </app-public-page>
   `,

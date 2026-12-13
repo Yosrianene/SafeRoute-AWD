@@ -1,0 +1,52 @@
+<section id="signup" class="ld-sec" aria-labelledby="arrivee-titre">
+  <div class="panel ld-wrap rv">
+    <div class="text">
+      <p class="kicker">Arrivée</p>
+      <h2 id="arrivee-titre">Prêt à choisir un trajet plus sûr ?</h2>
+      <p class="sub">Créez votre compte, ajoutez un contact d’urgence, c’est prêt.</p>
+      <div class="actions">
+        @if (loggedIn) {
+          <a class="btn-light ld-btn" routerLink="/app/dashboard">Ouvrir mon espace</a>
+        } @else {
+          <button type="button" class="btn-light ld-btn" (click)="register()">Créer un compte</button>
+          <button type="button" class="btn-line ld-btn" (click)="login()">Se connecter</button>
+        }
+      </div>
+    </div>
+
+    <!-- Plateau de ville incliné : le point parcourt la route jusqu'à l'épingle -->
+    <div class="scene" aria-hidden="true">
+      <div class="float plate-wrap">
+        <div class="plate">
+          <svg width="300" height="220" viewBox="0 0 300 220">
+            <rect width="300" height="220" rx="14" fill="#172F72" />
+            <g stroke="#2C4C9C" stroke-width="10">
+              <line x1="75" y1="0" x2="75" y2="220" />
+              <line x1="150" y1="0" x2="150" y2="220" />
+              <line x1="225" y1="0" x2="225" y2="220" />
+              <line x1="0" y1="70" x2="300" y2="70" />
+              <line x1="0" y1="145" x2="300" y2="145" />
+            </g>
+            <path
+              class="flow"
+              d="M30 190 L75 190 L75 145 L225 145 L225 70 L262 70"
+              fill="none"
+              stroke="#67E8F9"
+              stroke-width="6"
+              stroke-dasharray="12 7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle class="mv" r="7" fill="#fff">
+              <animateMotion dur="4s" repeatCount="indefinite" path="M30 190 L75 190 L75 145 L225 145 L225 70 L262 70" />
+            </circle>
+            <circle cx="30" cy="190" r="8" fill="#BFDBFE" />
+            <circle cx="262" cy="70" r="10" fill="#22C55E" />
+            <circle class="ring" cx="262" cy="70" r="10" fill="none" stroke="#4ADE80" stroke-width="2" />
+          </svg>
+          <div class="pin"><div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
