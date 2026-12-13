@@ -16,7 +16,7 @@
       (focusin)="stop()"
     >
       <div class="stage">
-        <div class="ring" [style.transform]="ringTransform()">
+        <div class="orbit" [style.transform]="orbitTransform()">
           <!-- Seule la carte de devant est atteignable au clavier : les étiquettes font le reste -->
           @for (card of cards(); track card.t) {
             <button

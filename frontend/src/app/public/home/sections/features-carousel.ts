@@ -66,7 +66,7 @@ export class FeaturesCarousel {
   protected readonly rot = signal(0);
   protected readonly auto = signal(true);
   protected readonly current = computed(() => ((this.rot() % N) + N) % N);
-  protected readonly ringTransform = computed(
+  protected readonly orbitTransform = computed(
     () => `translateZ(calc(var(--r) * -1)) rotateY(${(-this.rot() * STEP).toFixed(2)}deg)`,
   );
 

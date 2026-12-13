@@ -47,7 +47,7 @@ h2 {
   perspective: 1400px;
 }
 
-.ring {
+.orbit {
   position: absolute;
   top: 40px;
   left: 50%;
@@ -183,7 +183,7 @@ h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ring,
+  .orbit,
   .card,
   .pill {
     transition: none;
