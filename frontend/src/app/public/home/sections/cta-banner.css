@@ -3,8 +3,9 @@
   display: block;
 }
 
+/* Pas de marge en haut : le trait de app-next-stop arrive sur la pastille "Arrivée" */
 section {
-  padding: 110px 24px 90px;
+  padding: 0 24px 90px;
   line-height: 1.3;
 }
 
@@ -24,10 +25,8 @@ section {
   min-width: 0;
 }
 
-.kicker {
-  margin: 0 0 8px;
-  color: #bfdbfe;
-  font-size: 13px;
+.arrive {
+  position: relative;
 }
 
 h2 {
@@ -116,7 +115,7 @@ h2 {
 
 @media (max-width: 700px) {
   section {
-    padding: 80px 18px 70px;
+    padding: 0 18px 70px;
   }
 
   .panel {

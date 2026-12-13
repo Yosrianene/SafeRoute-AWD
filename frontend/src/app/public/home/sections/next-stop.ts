@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 import { scrollToSection } from '../../shared/sections';
 
 // Transition entre deux sections : bouton "Prochain arrêt" et pointillés qui descendent
@@ -25,10 +25,13 @@ import { scrollToSection } from '../../shared/sections';
     <span class="link" aria-hidden="true"></span>
   `,
   styleUrl: './next-stop.css',
+  host: { '[class.light]': 'light()' },
 })
 export class NextStop {
   // id de la section suivante et son nom affiché
   readonly target = input.required<string>();
   readonly label = input.required<string>();
+  // Sur une feuille claire : pointillés plus foncés pour rester visibles
+  readonly light = input(false, { transform: booleanAttribute });
   protected readonly go = scrollToSection;
 }

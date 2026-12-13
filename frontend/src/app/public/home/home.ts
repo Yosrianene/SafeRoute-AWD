@@ -6,6 +6,7 @@ import { Hero } from './hero/hero';
 import { CompareSection } from './sections/compare-section';
 import { CtaBanner } from './sections/cta-banner';
 import { FeaturesCarousel } from './sections/features-carousel';
+import { NextStop } from './sections/next-stop';
 import { RouteRail } from './sections/route-rail';
 import { SosSection } from './sections/sos-section';
 import { StepsSection } from './sections/steps-section';
@@ -27,6 +28,7 @@ import { UnderTheHood } from './sections/under-the-hood';
     FeaturesCarousel,
     SosSection,
     TrustStrip,
+    NextStop,
     CtaBanner,
     UnderTheHood,
   ],
@@ -42,6 +44,7 @@ import { UnderTheHood } from './sections/under-the-hood';
         <app-features-carousel />
         <app-sos-section />
         <app-trust-strip />
+        <app-next-stop target="signup" label="Arrivée" />
         <app-cta-banner />
         <app-under-the-hood />
       </div>

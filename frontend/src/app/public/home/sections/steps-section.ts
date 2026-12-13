@@ -1,9 +1,11 @@
 import { afterNextRender, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { NextStop } from './next-stop';
 
 // Arrêt 3 : feuille claire avec une ligne de transport en 3D.
 // Le véhicule avance seul toutes les 3,8 s, et s'arrête dès qu'on clique sur une station.
 @Component({
   selector: 'app-steps-section',
+  imports: [NextStop],
   templateUrl: './steps-section.html',
   styleUrl: './steps-section.css',
 })

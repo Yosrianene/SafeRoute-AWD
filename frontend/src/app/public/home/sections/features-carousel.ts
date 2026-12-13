@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { NextStop } from './next-stop';
 
 const FEATURES = [
   {
@@ -58,6 +59,7 @@ const STEP = 360 / N;
 // Il tourne seul toutes les 3,8 s, et s'arrête dès que l'utilisateur interagit.
 @Component({
   selector: 'app-features-carousel',
+  imports: [NextStop],
   templateUrl: './features-carousel.html',
   styleUrl: './features-carousel.css',
 })
