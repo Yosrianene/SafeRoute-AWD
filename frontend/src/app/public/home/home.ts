@@ -9,6 +9,7 @@ import { RouteRail } from './sections/route-rail';
 import { SosSection } from './sections/sos-section';
 import { StepsSection } from './sections/steps-section';
 import { TapeBanner } from './sections/tape-banner';
+import { TrustStrip } from './sections/trust-strip';
 
 // Page d'accueil publique (route '') : le hero 3D, puis les sections de la landing.
 // landing.css contient les animations communes (global, limité à .pub).
@@ -23,6 +24,7 @@ import { TapeBanner } from './sections/tape-banner';
     StepsSection,
     FeaturesCarousel,
     SosSection,
+    TrustStrip,
   ],
   template: `
     <app-public-page>
@@ -35,6 +37,7 @@ import { TapeBanner } from './sections/tape-banner';
         <app-steps-section />
         <app-features-carousel />
         <app-sos-section />
+        <app-trust-strip />
       </div>
     </app-public-page>
   `,

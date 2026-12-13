@@ -1,0 +1,16 @@
+<!-- TODO : vérifier que ces affirmations correspondent à notre implémentation -->
+<section id="donnees" class="ld-sec" aria-label="Vos données">
+  <ul class="ld-wrap list rv">
+    @for (item of items; track item.title) {
+      <li>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path [attr.d]="item.icon" />
+        </svg>
+        <div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+</section>
