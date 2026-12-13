@@ -77,9 +77,10 @@
   background: #050a16;
 }
 
-/* Sections de la landing : ne pas passer sous la navbar fixe après un défilement */
+/* Sections de la landing : ne pas passer sous la navbar fixe après un défilement
+   (la marge laisse aussi voir la pastille "Arrêt n" posée sur le haut des feuilles) */
 .pub .ld-sec {
-  scroll-margin-top: var(--pub-nav);
+  scroll-margin-top: calc(var(--pub-nav) + 28px);
 }
 
 .pub .ld-wrap {

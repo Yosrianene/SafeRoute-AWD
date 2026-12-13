@@ -5,13 +5,14 @@ import { scrollToSection } from '../shared/sections';
 import { Hero } from './hero/hero';
 import { CompareSection } from './sections/compare-section';
 import { RouteRail } from './sections/route-rail';
+import { StepsSection } from './sections/steps-section';
 import { TapeBanner } from './sections/tape-banner';
 
 // Page d'accueil publique (route '') : le hero 3D, puis les sections de la landing.
 // landing.css contient les animations communes (global, limité à .pub).
 @Component({
   selector: 'app-home',
-  imports: [PublicPage, Hero, RouteRail, TapeBanner, CompareSection],
+  imports: [PublicPage, Hero, RouteRail, TapeBanner, CompareSection, StepsSection],
   template: `
     <app-public-page>
       <div class="ld">
@@ -20,6 +21,7 @@ import { TapeBanner } from './sections/tape-banner';
         <app-hero />
         <app-tape-banner />
         <app-compare-section />
+        <app-steps-section />
       </div>
     </app-public-page>
   `,

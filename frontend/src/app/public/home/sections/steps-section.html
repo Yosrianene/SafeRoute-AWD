@@ -1,0 +1,72 @@
+<section id="fonctionnement" class="ld-sec sheet" aria-labelledby="etapes-titre">
+  <p class="ld-stop">Arrêt 3 · Comment ça marche</p>
+  <div class="ld-wrap">
+    <div class="rv">
+      <h2 id="etapes-titre">Trois étapes avant de partir</h2>
+      <p class="sub">Cliquez sur une station : le véhicule avance sur la ligne.</p>
+    </div>
+
+    <div class="line-wrap rv">
+      <div class="line">
+        <div class="track" aria-hidden="true"></div>
+        <div class="dash" aria-hidden="true"></div>
+        @for (station of stations; track station.left; let i = $index; let last = $last) {
+          <button
+            type="button"
+            class="stop"
+            [class.last]="last"
+            [style.left.%]="station.left"
+            [attr.aria-label]="station.label"
+            [attr.aria-pressed]="step() === i"
+            (click)="go(i)"
+          ></button>
+        }
+        <div class="car" [style.left.%]="carLeft()" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <ol class="cards">
+      <li class="rv">
+        <div class="lift" [class.on]="step() === 0">
+          <article class="card tilt" [attr.aria-current]="step() === 0 ? 'step' : null">
+            <p class="k">Étape 1</p>
+            <h3>Rechercher un trajet</h3>
+            <p class="desc">Indiquez votre départ et votre destination.</p>
+            <div class="box pop" aria-hidden="true">
+              <span>● Départ</span>
+              <span class="dest">● Destination</span>
+            </div>
+          </article>
+        </div>
+      </li>
+      <li class="rv">
+        <div class="lift" [class.on]="step() === 1">
+          <article class="card tilt" [attr.aria-current]="step() === 1 ? 'step' : null">
+            <p class="k">Étape 2</p>
+            <h3>Analyser les risques</h3>
+            <p class="desc">Incidents et zones à risque sont croisés avec chaque trajet.</p>
+            <div class="box meters pop" aria-hidden="true">
+              Incidents
+              <div class="bar"><i style="width: 40%; background: #0ea5b7"></i></div>
+              Zones à risque
+              <div class="bar"><i style="width: 72%; background: #dc2626"></i></div>
+            </div>
+          </article>
+        </div>
+      </li>
+      <li class="rv">
+        <div class="lift" [class.on]="step() === 2">
+          <article class="card ok tilt" [attr.aria-current]="step() === 2 ? 'step' : null">
+            <p class="k">Étape 3</p>
+            <h3>Choisir le plus sûr</h3>
+            <p class="desc">Comparez, choisissez, partez l’esprit tranquille.</p>
+            <div class="trips pop">
+              <div class="trip bad"><span>Trajet A</span><span>Risque élevé</span></div>
+              <div class="trip good"><span>Trajet B</span><span>Risque faible</span></div>
+            </div>
+          </article>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
