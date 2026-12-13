@@ -4,6 +4,7 @@ import { PublicPage } from '../shared/public-page';
 import { scrollToSection } from '../shared/sections';
 import { Hero } from './hero/hero';
 import { CompareSection } from './sections/compare-section';
+import { FeaturesCarousel } from './sections/features-carousel';
 import { RouteRail } from './sections/route-rail';
 import { StepsSection } from './sections/steps-section';
 import { TapeBanner } from './sections/tape-banner';
@@ -12,7 +13,15 @@ import { TapeBanner } from './sections/tape-banner';
 // landing.css contient les animations communes (global, limité à .pub).
 @Component({
   selector: 'app-home',
-  imports: [PublicPage, Hero, RouteRail, TapeBanner, CompareSection, StepsSection],
+  imports: [
+    PublicPage,
+    Hero,
+    RouteRail,
+    TapeBanner,
+    CompareSection,
+    StepsSection,
+    FeaturesCarousel,
+  ],
   template: `
     <app-public-page>
       <div class="ld">
@@ -22,6 +31,7 @@ import { TapeBanner } from './sections/tape-banner';
         <app-tape-banner />
         <app-compare-section />
         <app-steps-section />
+        <app-features-carousel />
       </div>
     </app-public-page>
   `,

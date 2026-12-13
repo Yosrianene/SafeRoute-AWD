@@ -1,0 +1,80 @@
+<section id="fonctionnalites" class="ld-sec sheet" aria-labelledby="outils-titre">
+  <p class="ld-stop">Arrêt 4 · Fonctionnalités</p>
+  <div class="ld-wrap">
+    <div class="head rv">
+      <h2 id="outils-titre">Sept outils, un seul trajet serein</h2>
+      <p class="lead">
+        Faites tourner le carrousel ou choisissez un outil : la carte passe au premier plan.
+      </p>
+    </div>
+
+    <div
+      class="carousel"
+      role="region"
+      aria-roledescription="carrousel"
+      aria-label="Les sept fonctionnalités"
+      (focusin)="stop()"
+    >
+      <div class="stage">
+        <div class="ring" [style.transform]="ringTransform()">
+          <!-- Seule la carte de devant est atteignable au clavier : les étiquettes font le reste -->
+          @for (card of cards(); track card.t) {
+            <button
+              type="button"
+              class="card"
+              [style.opacity]="card.opacity"
+              [style.border-color]="card.on ? card.c : null"
+              [style.transform]="card.transform"
+              [attr.tabindex]="card.on ? null : -1"
+              [attr.aria-hidden]="card.on ? null : 'true'"
+              (click)="goTo($index)"
+            >
+              <span class="grp">{{ card.g }}</span>
+              <span class="ic">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  [attr.stroke]="card.c"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path [attr.d]="card.ic" />
+                </svg>
+              </span>
+              <span class="t">{{ card.t }}</span>
+              <span class="d">{{ card.d }}</span>
+              <span class="n" aria-hidden="true">{{ card.n }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Annonce l'outil affiché, seulement quand l'utilisateur pilote le carrousel -->
+      <p class="ld-vh" [attr.aria-live]="auto() ? 'off' : 'polite'">
+        Outil {{ current() + 1 }} sur 7 : {{ cards()[current()].t }}
+      </p>
+
+      <div class="controls">
+        <button type="button" class="arrow" aria-label="Outil précédent" (click)="prev()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        @for (card of cards(); track card.t) {
+          <button type="button" class="pill" [attr.aria-pressed]="card.on" (click)="goTo($index)">
+            {{ card.t }}
+          </button>
+        }
+        <button type="button" class="arrow" aria-label="Outil suivant" (click)="next()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
