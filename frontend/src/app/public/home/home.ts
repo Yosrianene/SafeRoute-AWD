@@ -11,6 +11,7 @@ import { SosSection } from './sections/sos-section';
 import { StepsSection } from './sections/steps-section';
 import { TapeBanner } from './sections/tape-banner';
 import { TrustStrip } from './sections/trust-strip';
+import { UnderTheHood } from './sections/under-the-hood';
 
 // Page d'accueil publique (route '') : le hero 3D, puis les sections de la landing.
 // landing.css contient les animations communes (global, limité à .pub).
@@ -27,6 +28,7 @@ import { TrustStrip } from './sections/trust-strip';
     SosSection,
     TrustStrip,
     CtaBanner,
+    UnderTheHood,
   ],
   template: `
     <app-public-page>
@@ -41,6 +43,7 @@ import { TrustStrip } from './sections/trust-strip';
         <app-sos-section />
         <app-trust-strip />
         <app-cta-banner />
+        <app-under-the-hood />
       </div>
     </app-public-page>
   `,
