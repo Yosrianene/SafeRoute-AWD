@@ -1,30 +1,23 @@
-import { afterNextRender, Component, inject } from '@angular/core';
+import { afterNextRender, Component, inject, ViewEncapsulation } from '@angular/core';
 import { Location } from '@angular/common';
 import { PublicPage } from '../shared/public-page';
 import { scrollToSection } from '../shared/sections';
 import { Hero } from './hero/hero';
-import { Architecture } from './sections/architecture';
-import { CallToAction } from './sections/call-to-action';
-import { Features } from './sections/features';
-import { Problem } from './sections/problem';
-import { Stats } from './sections/stats';
-import { Steps } from './sections/steps';
 
-// Page d'accueil publique (route '')
+// Page d'accueil publique (route '') : le hero 3D, puis les sections de la landing.
+// landing.css contient les animations communes (global, limité à .pub).
 @Component({
   selector: 'app-home',
-  imports: [PublicPage, Hero, Problem, Features, Steps, Architecture, Stats, CallToAction],
+  imports: [PublicPage, Hero],
   template: `
     <app-public-page>
-      <app-hero />
-      <app-problem />
-      <app-features />
-      <app-steps />
-      <app-architecture />
-      <app-stats />
-      <app-call-to-action />
+      <div class="ld">
+        <app-hero />
+      </div>
     </app-public-page>
   `,
+  styleUrl: './landing.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class Home {
   constructor() {

@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Landing 3D : animations et classes communes à toutes les sections.
+   Fichier global (ViewEncapsulation.None sur Home), chaque règle limitée à .pub.
+   Tout est en CSS 3D et SVG, aucune librairie d'animation.
+   ========================================================================== */
+
+@keyframes ld-rise {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(24deg) translateY(80px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ld-sheet {
+  from {
+    transform: perspective(1600px) rotateX(10deg) scale(0.94);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes ld-gx {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ld-gy {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ld-flow {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+@keyframes ld-marq {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes ld-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes ld-float {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+/* Conteneur de la landing : le rail se positionne par rapport à lui */
+.pub .ld {
+  position: relative;
+  background: #050a16;
+}
+
+/* Sections de la landing : ne pas passer sous la navbar fixe après un défilement */
+.pub .ld-sec {
+  scroll-margin-top: var(--pub-nav);
+}
+
+/* Barre de progression de 3px, juste sous la navbar */
+.pub .ld-progress {
+  position: fixed;
+  top: var(--pub-nav);
+  right: 0;
+  left: 0;
+  z-index: 49;
+  height: 3px;
+  background: #22d3ee;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+/* Animations liées au défilement : seulement si le navigateur sait les faire.
+   Sinon, le contenu reste simplement visible. */
+@supports (animation-timeline: view()) {
+  .pub .rv {
+    animation: ld-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 30%;
+  }
+
+  .pub .sheet {
+    animation: ld-sheet linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+
+  .pub .px {
+    animation: ld-gx linear both;
+    animation-timeline: scroll(root);
+  }
+
+  .pub .py {
+    animation: ld-gy linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* Carte qui s'incline au survol */
+.pub .tilt {
+  transform-style: preserve-3d;
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s;
+}
+
+.pub .tilt:hover {
+  border-color: #22d3ee !important;
+  transform: perspective(900px) rotateX(8deg) rotateY(-8deg) translateZ(16px);
+}
+
+/* Élément qui ressort de sa carte */
+.pub .pop {
+  transform: translateZ(28px);
+}
+
+/* Trait pointillé qui avance (SVG) */
+.pub .flow {
+  animation: ld-flow 1.4s linear infinite;
+}
+
+/* Bandeau qui défile en boucle */
+.pub .marq {
+  animation: ld-marq 32s linear infinite;
+}
+
+/* Onde qui s'élargit autour d'un point (SVG) */
+.pub .ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ld-pulse 2.2s ease-out infinite;
+}
+
+.pub .float {
+  animation: ld-float 6s ease-in-out infinite;
+}
+
+/* Fenêtres des immeubles */
+.pub .win {
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 8px, rgba(125, 211, 252, 0.2) 8px 11px),
+    repeating-linear-gradient(0deg, transparent 0 9px, rgba(5, 10, 22, 0.65) 9px 12px);
+}
+
+/* Bouton qui monte légèrement au survol */
+.pub .ld-btn {
+  transition: transform 0.2s;
+}
+
+.pub .ld-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* Pastille "Arrêt n" posée à cheval sur le haut d'une feuille */
+.pub .ld-stop {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #22d3ee;
+  border-radius: 999px;
+  background: #050a16;
+  color: #a5f3fc;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.pub .ld-stop::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22d3ee;
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pub .rv,
+  .pub .sheet,
+  .pub .flow,
+  .pub .ring,
+  .pub .float,
+  .pub .marq {
+    animation: none !important;
+  }
+
+  .pub .tilt:hover {
+    transform: none;
+  }
+
+  /* Points animés en SVG (animateMotion) : masqués */
+  .pub .mv {
+    display: none;
+  }
+}
