@@ -1,0 +1,309 @@
+:host {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+/* Bord supérieur en biais : on voit le bandeau et le hero par le coin gauche */
+section {
+  padding: 190px 24px 160px;
+  background: #070d1c;
+  line-height: 1.3;
+  clip-path: polygon(0 100px, 100% 0, 100% 100%, 0 100%);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.intro {
+  max-width: 680px;
+}
+
+.kicker {
+  margin: 0 0 8px;
+  color: #67e8f9;
+  font-size: 13px;
+}
+
+h2 {
+  font-size: clamp(36px, 4.4vw, 54px);
+  font-weight: 600;
+  line-height: 1.02;
+}
+
+.lead {
+  max-width: 380px;
+  color: #a8b3c7;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* ---------- Carte avant / après ---------- */
+.stage {
+  margin-top: 44px;
+  perspective: 1600px;
+}
+
+.map {
+  position: relative;
+  height: 440px;
+  overflow: hidden;
+  border: 1px solid #1c2b47;
+  border-radius: 24px;
+  transform: rotateX(10deg);
+  transform-origin: bottom;
+}
+
+.city,
+.after,
+input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+input {
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  background: #eaf0fa;
+  pointer-events: none;
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 3px solid #eaf0fa;
+  border-radius: 50%;
+  background: #050a16;
+}
+
+input:focus-visible ~ .handle .knob {
+  outline: 3px solid #22d3ee;
+  outline-offset: 3px;
+}
+
+.pill,
+.note {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+.pill {
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.pill::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+  content: '';
+}
+
+.p-no {
+  --dot: #f87171;
+  left: 16px;
+  border-color: #4a1d26;
+  background: #1a0d12;
+  color: #fecaca;
+}
+
+.p-yes {
+  --dot: #22d3ee;
+  right: 16px;
+  border-color: #155e75;
+  background: #071a26;
+  color: #a5f3fc;
+}
+
+.note {
+  bottom: 14px;
+  left: 16px;
+  color: #a8b3c7;
+  font-size: 12px;
+}
+
+/* ---------- Rangées problème → solution ---------- */
+.cols,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+}
+
+.cols {
+  margin: 40px 0 12px;
+  font-size: 13px;
+}
+
+.cols span {
+  padding-left: 22px;
+}
+
+.no {
+  color: #fca5a5;
+}
+
+.yes {
+  color: #67e8f9;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  overflow: hidden;
+  border: 1px solid #1c2b47;
+  border-radius: 18px;
+  background: #0b1426;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 22px;
+  background: #071a26;
+  color: #cdeff5;
+}
+
+.side p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bad {
+  background: #1a0d12;
+  color: #f3d5d8;
+}
+
+.ic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #0c2a3a;
+}
+
+.bad .ic {
+  background: #3a1219;
+}
+
+.num {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.num::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed #2a3a57;
+  content: '';
+}
+
+.num span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #22d3ee;
+  border-radius: 50%;
+  background: #050a16;
+  color: #67e8f9;
+  font-family: var(--pub-display);
+  font-weight: 700;
+}
+
+/* "Sans / Avec SafeRoute" : lu par les lecteurs d'écran, affiché seulement sur mobile */
+.tag {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  section {
+    padding: 150px 18px 120px;
+    clip-path: polygon(0 50px, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .map {
+    height: 300px;
+  }
+
+  .p-yes {
+    top: 58px;
+  }
+
+  .cols {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .num {
+    height: 48px;
+  }
+
+  .tag {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin-bottom: 2px;
+    clip-path: none;
+    font-size: 12px;
+    opacity: 0.75;
+  }
+}

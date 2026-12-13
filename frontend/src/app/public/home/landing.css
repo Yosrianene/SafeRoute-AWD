@@ -82,6 +82,21 @@
   scroll-margin-top: var(--pub-nav);
 }
 
+.pub .ld-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran */
+.pub .ld-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Barre de progression de 3px, juste sous la navbar */
 .pub .ld-progress {
   position: fixed;
