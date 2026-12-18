@@ -122,6 +122,7 @@
           type="text"
           placeholder="Rechercher un lieu, une adresse en Tunisie (ex: Eagle soccer club, Bourguiba, La Marsa)..."
           [(ngModel)]="topSearchQuery"
+          (focus)="onTopSearchFocus()"
           (input)="onTopSearchChange()"
         />
         <button class="btn-clear-top-search" *ngIf="topSearchQuery" (click)="topSearchQuery = ''; topSearchResults = []" title="Effacer la recherche">✕</button>
@@ -642,10 +643,10 @@
                   <div class="safety-score-box">
                     <div class="safety-score-header">
                       <span class="score-label">Indice de Sécurité Routière</span>
-                      <strong class="score-number">{{ primaryRoute?.safetyScore || 98 }}%</strong>
+                      <strong class="score-number">{{ activeSafeRoute?.safetyScore ?? primaryRoute?.safetyScore ?? 98 }}%</strong>
                     </div>
                     <div class="safety-meter-track">
-                      <div class="safety-meter-fill" [style.width.%]="primaryRoute?.safetyScore || 98"></div>
+                      <div class="safety-meter-fill" [style.width.%]="activeSafeRoute?.safetyScore ?? primaryRoute?.safetyScore ?? 98"></div>
                     </div>
                   </div>
 

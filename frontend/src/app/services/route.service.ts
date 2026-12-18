@@ -16,7 +16,7 @@ import {
 
 /**
  * Service Angular gérant le protocole de communication REST
- * entre le Frontend et le Microservice MS3 (Route Service / API Gateway)
+ * entre le Frontend et le Microservice MS3 (Route Service)
  */
 @Injectable({
   providedIn: 'root'
@@ -24,7 +24,7 @@ import {
 export class RouteService {
   private baseUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   // ─── 1. Itinéraires (Itineraries) ──────────────────────────────────────────
   getAllItineraries(): Observable<Itinerary[]> {

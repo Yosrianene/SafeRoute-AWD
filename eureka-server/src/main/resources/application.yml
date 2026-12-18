@@ -4,14 +4,6 @@ server:
 spring:
   application:
     name: eureka-server
-  # Autoriser le frontend Angular à appeler l'actuator Eureka (CORS)
-  mvc:
-    cors:
-      mappings:
-        "/**":
-          allowed-origins: "*"
-          allowed-methods: "GET,POST,OPTIONS"
-          allowed-headers: "*"
 
 eureka:
   instance:
@@ -31,10 +23,8 @@ management:
       exposure:
         include: health,info,eureka
       cors:
-        allowed-origins: "*"
-        allowed-methods: "GET,OPTIONS"
-        allowed-headers: "*"
+        allowed-origins: "http://localhost:4200"
+        allowed-methods: GET,OPTIONS
   endpoint:
     health:
       show-details: always
-

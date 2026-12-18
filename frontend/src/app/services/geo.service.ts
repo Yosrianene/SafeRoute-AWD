@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, forkJoin } from 'rxjs';
-import { map, catchError, switchMap } from 'rxjs/operators';
+import { map, catchError, switchMap, startWith, timeout } from 'rxjs/operators';
 
 export interface GeoSearchResult {
   display_name: string;
@@ -118,10 +118,12 @@ export class GeoService {
     { display_name: 'Kébili (Douz - Porte du Désert), Kébili', subtitle: 'Festival international du Sahara', lat: '33.7050', lon: '8.9690' }
   ];
 
+  private searchCache = new Map<string, GeoSearchResult[]>();
+
   constructor(private http: HttpClient) {}
 
   /**
-   * Recherche hybride ultra-rapide et tolérante aux accents, arabismes et variantes d'orthographe
+   * Recherche hybride ultra-fluide (Cache + Base locale + Photon Autocomplete + Nominatim fallback)
    */
   searchTunisiaAddress(query: string): Observable<GeoSearchResult[]> {
     if (!query || query.trim().length === 0) {
@@ -129,6 +131,10 @@ export class GeoService {
     }
 
     const cleanQ = this.normalizeSearchText(query);
+    if (this.searchCache.has(cleanQ)) {
+      return of(this.searchCache.get(cleanQ)!);
+    }
+
     const words = cleanQ.split(' ').filter(w => w.length > 0);
 
     // 1. Filtrage local instantané avec scoring
@@ -151,16 +157,69 @@ export class GeoService {
       return of(scoredLocal.slice(0, 7));
     }
 
-    // 2. Recherche distante OpenStreetMap / Nominatim restreinte à la Tunisie
+    // 2. Autocomplétion rapide Photon (basée sur OpenStreetMap, sans limite stricte de 1 req/s)
+    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query.trim())}&lat=36.8065&lon=10.1815&bbox=7.5,30.2,11.6,37.6&limit=8&lang=fr`;
+
+    return this.http.get<any>(photonUrl).pipe(
+      timeout(2500),
+      switchMap(photonRes => {
+        const features = photonRes?.features;
+        if (Array.isArray(features) && features.length > 0) {
+          const combined = this.mergePhotonResults(scoredLocal, features);
+          this.searchCache.set(cleanQ, combined);
+          return of(combined);
+        }
+        // Fallback Nominatim si Photon ne renvoie rien (ex. certains codes postaux)
+        return this.searchNominatim(query, cleanQ, scoredLocal);
+      }),
+      startWith(scoredLocal.slice(0, 7)),
+      catchError(() => this.searchNominatim(query, cleanQ, scoredLocal).pipe(
+        catchError(() => of(scoredLocal.slice(0, 7)))
+      ))
+    );
+  }
+
+  private mergePhotonResults(scoredLocal: GeoSearchResult[], features: any[]): GeoSearchResult[] {
+    const combined: GeoSearchResult[] = [...scoredLocal];
+    features.forEach(f => {
+      const coords = f?.geometry?.coordinates;
+      const p = f?.properties || {};
+      if (!Array.isArray(coords) || coords.length < 2) return;
+
+      const lon = String(coords[0]);
+      const lat = String(coords[1]);
+      const alreadyExists = combined.some(c =>
+        Math.abs(parseFloat(c.lat) - parseFloat(lat)) < 0.002 &&
+        Math.abs(parseFloat(c.lon) - parseFloat(lon)) < 0.002
+      );
+      if (!alreadyExists) {
+        const mainName = p.name || p.street || p.city || p.locality || 'Lieu';
+        const district = p.district || p.suburb || p.street || '';
+        const city = p.city || p.state || p.county || 'Tunisie';
+        const secondary = [district, city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' • ');
+
+        combined.push({
+          display_name: mainName === city ? mainName : `${mainName}, ${city}`,
+          subtitle: secondary || city,
+          lat,
+          lon
+        });
+      }
+    });
+    return combined.slice(0, 8);
+  }
+
+  private searchNominatim(query: string, cleanQ: string, scoredLocal: GeoSearchResult[]): Observable<GeoSearchResult[]> {
     const isPostal = /^\d{4}$/.test(query.trim());
     const queryWithCountry = isPostal
       ? `${query.trim()}, Tunisie`
       : cleanQ.includes('tunis') || cleanQ.includes('ariana') || cleanQ.includes('sousse') || cleanQ.includes('sfax')
         ? query
         : `${query}, Tunisie`;
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=tn&addressdetails=1&limit=10&q=${encodeURIComponent(queryWithCountry)}`;
+    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=tn&addressdetails=1&limit=8&q=${encodeURIComponent(queryWithCountry)}`;
 
     return this.http.get<any[]>(url).pipe(
+      timeout(3500),
       map(remoteResults => {
         const combined: GeoSearchResult[] = [...scoredLocal];
         if (remoteResults && Array.isArray(remoteResults)) {
@@ -192,7 +251,9 @@ export class GeoService {
             }
           });
         }
-        return combined.slice(0, 8);
+        const finalRes = combined.slice(0, 8);
+        this.searchCache.set(cleanQ, finalRes);
+        return finalRes;
       }),
       catchError(() => of(scoredLocal.slice(0, 7)))
     );
@@ -266,8 +327,15 @@ export class GeoService {
 
       navigator.geolocation.getCurrentPosition(
         (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => resolve({ lat: 36.8720, lng: 10.1710 }),
-        { enableHighAccuracy: true, timeout: 6000 }
+        () => {
+          // 2e tentative sans highAccuracy (utile sur PC Windows / Wi-Fi)
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            () => resolve({ lat: 36.8720, lng: 10.1710 }),
+            { enableHighAccuracy: false, timeout: 6000, maximumAge: 0 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
     });
   }

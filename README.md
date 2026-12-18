@@ -1,4 +1,5 @@
-# Route Service — SafeRoute API Gateway
+# Route Service - SafeRoute
+
 
 ## 🚀 Démarrage rapide
 
@@ -9,15 +10,16 @@ Double-cliquer sur `run.bat`
 1. Ouvrir VS Code dans ce dossier
 2. Installer les extensions recommandées (popup automatique)
 3. Aller dans **Spring Boot Dashboard** (icône dans la barre latérale)
-4. Cliquer sur ▶️ à côté de `route-service`
+4. Démarrer `eureka-server` puis `route-service`
 
 ### Option 3 : Terminal dans VS Code
 ```bash
-# Si Maven est dans le PATH
+# 1. Démarrer Eureka Server (port 8761)
+cd eureka-server
 mvn spring-boot:run
 
-# Si Java n'est pas trouvé, définir JAVA_HOME d'abord
-set JAVA_HOME=C:\Program Files\Java\jdk-17   # adapter le chemin
+# 2. Démarrer Route Service (port 8082)
+cd route-service
 mvn spring-boot:run
 ```
 
@@ -27,12 +29,13 @@ mvn spring-boot:run
 
 | URL | Description |
 |-----|-------------|
-| http://localhost:8080/swagger-ui.html | Swagger UI |
-| http://localhost:8080/actuator/health | Health check |
-| http://localhost:8080/actuator/gateway/routes | Routes actives |
-| http://localhost:8080/api/users/** | → user-service |
-| http://localhost:8080/api/incidents/** | → incident-service |
-| http://localhost:8080/api/alerts/** | → alert-service |
+| http://localhost:8082/swagger-ui.html | Swagger UI (MS3 Route Service) |
+| http://localhost:8082/v3/api-docs | OpenAPI JSON |
+| http://localhost:8082/actuator/health | Health check |
+| http://localhost:8082/api/routes/itineraries | Itinéraires |
+| http://localhost:8082/api/routes/favorites | Favoris |
+| http://localhost:8082/api/routes/history | Historique |
+| http://localhost:8082/api/routes/safe | Itinéraires sécurisés |
 | http://localhost:8761 | Eureka Dashboard |
 
 ---
@@ -41,14 +44,5 @@ mvn spring-boot:run
 
 - **Java 17+** : https://adoptium.net/temurin/releases/?version=17
 - **Maven 3.8+** : https://maven.apache.org/download.cgi
+- **MySQL** sur le port **3306** (base `saferoute_routes`)
 - **Eureka Server** doit tourner sur le port **8761**
-
-## ❓ Problème JAVA_HOME
-
-Lancer `setup-java.bat` pour diagnostiquer, puis :
-
-```batch
-set JAVA_HOME=C:\Program Files\Java\jdk-17
-set PATH=%JAVA_HOME%\bin;%PATH%
-mvn spring-boot:run
-```

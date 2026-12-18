@@ -1,32 +1,48 @@
-### Test Route Service - SafeRoute API Gateway
-### Ouvrir avec l'extension REST Client dans VS Code
+### Test MS3 Route Service (Autonome) & Eureka Server
+@routeUrl = http://localhost:8082
+@eurekaUrl = http://localhost:8761
 
-@baseUrl = http://localhost:8080
+### 1. Health Checks
+GET {{eurekaUrl}}/actuator/health
 
-### ✅ Health Check
-GET {{baseUrl}}/actuator/health
-Accept: application/json
+###
+GET {{routeUrl}}/actuator/health
 
-### 📋 Gateway Routes actives
-GET {{baseUrl}}/actuator/gateway/routes
-Accept: application/json
+###
+GET {{routeUrl}}/api/routes/status/self
 
-### 👥 Test User Service (via Gateway)
-GET {{baseUrl}}/api/users
-Accept: application/json
+###
+GET {{routeUrl}}/api/routes/status/eureka
 
-### 🚨 Test Incident Service (via Gateway)
-GET {{baseUrl}}/api/incidents
-Accept: application/json
+### 2. Rechercher un itineraire (POST /api/routes/search)
+POST {{routeUrl}}/api/routes/search?userId=101
+Content-Type: application/json
 
-### 🔔 Test Alert Service (via Gateway)
-GET {{baseUrl}}/api/alerts
-Accept: application/json
+{
+  "name": "Tunis Centre -> Lac 2",
+  "startLocation": "Avenue Habib Bourguiba, Tunis",
+  "endLocation": "Les Berges du Lac 2",
+  "startLat": 36.7992,
+  "startLng": 10.1802,
+  "endLat": 36.8489,
+  "endLng": 10.2644
+}
 
-### 📖 OpenAPI Docs
-GET {{baseUrl}}/v3/api-docs
-Accept: application/json
+### 3. Suggerer l'itineraire le plus sur (GET /api/routes/safe)
+GET {{routeUrl}}/api/routes/safe?from=36.7992,10.1802&to=36.8489,10.2644
 
-### 📖 User Service API Docs (via Gateway)
-GET {{baseUrl}}/user-service/v3/api-docs
-Accept: application/json
+### 4. Historique utilisateur (GET /api/routes/history)
+GET {{routeUrl}}/api/routes/history?userId=101
+
+### 5. Favoris utilisateur (GET / POST)
+GET {{routeUrl}}/api/routes/favorites/user/101
+
+###
+POST {{routeUrl}}/api/routes/favorites
+Content-Type: application/json
+
+{
+  "userId": 101,
+  "itineraryId": 1,
+  "name": "Trajet Favori"
+}

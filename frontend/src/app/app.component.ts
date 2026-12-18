@@ -1,6 +1,8 @@
 import { Component, OnInit, OnDestroy, ViewChild, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, switchMap } from 'rxjs/operators';
 import { RouteService } from './services/route.service';
 import { GeoService, GeoSearchResult, NavigationStep, RouteGeometry, TravelMode } from './services/geo.service';
 import { VoiceService } from './services/voice.service';
@@ -128,6 +130,11 @@ export class AppComponent implements OnInit, OnDestroy {
     public voiceService: VoiceService
   ) {}
 
+  private startSearch$ = new Subject<string>();
+  private endSearch$ = new Subject<string>();
+  private topSearch$ = new Subject<string>();
+  private searchSubs = new Subscription();
+
   ngOnInit(): void {
     this.loadDeletedItinerariesFromStorage();
     this.loadItinerariesFromStorage();
@@ -137,12 +144,33 @@ export class AppComponent implements OnInit, OnDestroy {
     this.refreshAllData();
     // Ping toutes les 10 secondes
     this.statusPingInterval = setInterval(() => this.pingServicesStatus(), 10000);
+
+    // Pipelines RxJS switchMap : annulent automatiquement les anciennes requêtes pour une recherche ultra-fluide
+    this.searchSubs.add(
+      this.startSearch$.pipe(
+        debounceTime(110),
+        switchMap(q => this.geoService.searchTunisiaAddress(q))
+      ).subscribe(results => { this.startSuggestions = results; })
+    );
+    this.searchSubs.add(
+      this.endSearch$.pipe(
+        debounceTime(110),
+        switchMap(q => this.geoService.searchTunisiaAddress(q))
+      ).subscribe(results => { this.endSuggestions = results; })
+    );
+    this.searchSubs.add(
+      this.topSearch$.pipe(
+        debounceTime(110),
+        switchMap(q => this.geoService.searchTunisiaAddress(q))
+      ).subscribe(results => { this.topSearchResults = results; })
+    );
   }
 
   ngOnDestroy(): void {
     if (this.statusPingInterval) {
       clearInterval(this.statusPingInterval);
     }
+    this.searchSubs.unsubscribe();
   }
 
   // ── Vérifie Eureka + Backend via /actuator/health (sans BD) ───────────────
@@ -169,9 +197,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   checkMicroservice(): void {
     this.routeService.getAllItineraries().subscribe({
-      next: (data) => {
+      next: () => {
         this.backendOnline = true;
-        this.itinerariesList = data;
       },
       error: () => { this.backendOnline = false; }
     });
@@ -182,32 +209,37 @@ export class AppComponent implements OnInit, OnDestroy {
   onDocumentClick(event: MouseEvent): void {
     this.voiceService.unlock();
     const target = event.target as HTMLElement;
-    const isInsideStart = target.closest('input[ngmodel="startQuery"]') !== null;
-    const isInsideEnd = target.closest('input[ngmodel="endQuery"]') !== null;
-    if (!isInsideStart) { this.startSuggestions = []; }
-    if (!isInsideEnd) { this.endSuggestions = []; }
+    const isInsidePlanner = target.closest('.google-inputs-box') !== null;
+    const isInsideTopSearch = target.closest('.search-bar-container') !== null;
+    if (!isInsidePlanner) {
+      this.startSuggestions = [];
+      this.endSuggestions = [];
+    }
+    if (!isInsideTopSearch) {
+      this.topSearchResults = [];
+    }
   }
 
   refreshAllData(): void {
-    this.routeService.getAllItineraries().subscribe({
+    this.routeService.getItinerariesByUser(this.currentUserId).subscribe({
       next: (data) => {
         if (Array.isArray(data)) {
-          this.itinerariesList = data.filter(i => !i.id || !this.deletedItineraryIds.has(i.id));
+          // Base MySQL (userId=101) = source de vérité unique, triée du plus récent au plus ancien
+          this.itinerariesList = [...data].sort((a, b) => (b.id || 0) - (a.id || 0));
           this.saveItinerariesToStorage();
         }
       },
       error: () => {
         this.loadItinerariesFromStorage();
+        this.itinerariesList = this.itinerariesList.filter(i => !i.id || !this.deletedItineraryIds.has(i.id));
       }
     });
 
     this.routeService.getFavoritesByUser(this.currentUserId).subscribe({
       next: (data) => {
-        if (data && data.length > 0) {
+        if (Array.isArray(data)) {
           this.favoritesList = data;
           this.saveFavoritesToStorage();
-        } else {
-          this.loadFavoritesFromStorage();
         }
       },
       error: () => {
@@ -217,11 +249,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
     this.routeService.getHistoryByUser(this.currentUserId).subscribe({
       next: (data) => {
-        if (data && data.length > 0) {
+        if (Array.isArray(data)) {
           this.historyList = data;
           this.saveHistoryToStorage();
-        } else {
-          this.loadHistoryFromStorage();
         }
       },
       error: () => {
@@ -233,12 +263,8 @@ export class AppComponent implements OnInit, OnDestroy {
   switchNav(nav: 'dashboard' | 'itineraires' | 'favoris' | 'historique'): void {
     this.currentNav = nav;
     this.refreshAllData();
-    if (nav === 'dashboard') {
-      setTimeout(() => {
-        if (this.mapComponent) {
-          this.mapComponent.traceRealRoutes();
-        }
-      }, 150);
+    if (nav === 'dashboard' && this.mapComponent) {
+      this.mapComponent.invalidateSize();
     }
   }
 
@@ -266,12 +292,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   onStartSearchChange(): void {
-    if (this.startSearchTimer) clearTimeout(this.startSearchTimer);
-    this.startSearchTimer = setTimeout(() => {
-      this.geoService.searchTunisiaAddress(this.startQuery).subscribe(results => {
-        this.startSuggestions = results;
-      });
-    }, 180);
+    this.startSearch$.next(this.startQuery || '');
   }
 
   selectStartSuggestion(result: GeoSearchResult): void {
@@ -295,12 +316,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   onEndSearchChange(): void {
-    if (this.endSearchTimer) clearTimeout(this.endSearchTimer);
-    this.endSearchTimer = setTimeout(() => {
-      this.geoService.searchTunisiaAddress(this.endQuery).subscribe(results => {
-        this.endSuggestions = results;
-      });
-    }, 180);
+    this.endSearch$.next(this.endQuery || '');
   }
 
   selectEndSuggestion(result: GeoSearchResult): void {
@@ -317,16 +333,19 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  onTopSearchChange(): void {
-    if (this.topSearchTimer) clearTimeout(this.topSearchTimer);
-    if (this.topSearchQuery.length > 1) {
-      this.topSearchTimer = setTimeout(() => {
-        this.geoService.searchTunisiaAddress(this.topSearchQuery).subscribe(results => {
-          this.topSearchResults = results;
-        });
-      }, 180);
+  onTopSearchFocus(): void {
+    if (!this.topSearchQuery || this.topSearchQuery.trim().length === 0) {
+      this.topSearchResults = this.geoService.popularTunisiaPlaces.slice(0, 7);
     } else {
-      this.topSearchResults = [];
+      this.onTopSearchChange();
+    }
+  }
+
+  onTopSearchChange(): void {
+    if (this.topSearchQuery.trim().length >= 1) {
+      this.topSearch$.next(this.topSearchQuery);
+    } else {
+      this.topSearchResults = this.geoService.popularTunisiaPlaces.slice(0, 7);
     }
   }
 
@@ -435,7 +454,9 @@ export class AppComponent implements OnInit, OnDestroy {
             this.startCoordinates = { lat: pos.lat, lng: pos.lng };
             if (this.mapComponent) {
               this.mapComponent.setStartLocation(pos.lat, pos.lng, this.startQuery);
-              this.mapComponent.traceRealRoutes();
+              this.mapComponent.showUserAccuracyCircle(pos.lat, pos.lng);
+              this.mapComponent.flyTo(pos.lat, pos.lng, 16);
+              this.mapComponent.traceRealRoutes(false);
             }
             this.showToast('✅ Position GPS détectée : ' + this.startQuery);
           },
@@ -445,7 +466,9 @@ export class AppComponent implements OnInit, OnDestroy {
             this.startCoordinates = { lat: pos.lat, lng: pos.lng };
             if (this.mapComponent) {
               this.mapComponent.setStartLocation(pos.lat, pos.lng, this.startQuery);
-              this.mapComponent.traceRealRoutes();
+              this.mapComponent.showUserAccuracyCircle(pos.lat, pos.lng);
+              this.mapComponent.flyTo(pos.lat, pos.lng, 16);
+              this.mapComponent.traceRealRoutes(false);
             }
             this.showToast('✅ Position GPS enregistrée');
           }
@@ -628,31 +651,68 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private recordTripToHistory(): void {
-    const histItem: RouteHistory = {
-      id: Date.now(),
-      userId: this.currentUserId,
-      itineraryId: this.savedItinerary?.id || 1,
-      traveledAt: new Date().toISOString(),
-      durationMinutes: this.durationMin || 9
-    };
+    const traveledAt = new Date().toISOString();
+    const durationMinutes = this.durationMin || 9;
 
-    this.historyList.unshift(histItem);
-    this.saveHistoryToStorage();
-
-    if (this.savedItinerary?.id) {
+    const persistHistory = (itinId: number) => {
       this.routeService.recordHistory({
         userId: this.currentUserId,
-        itineraryId: this.savedItinerary.id,
-        traveledAt: histItem.traveledAt,
-        durationMinutes: this.durationMin || 9
+        itineraryId: itinId,
+        traveledAt,
+        durationMinutes
       }).subscribe({
         next: (saved) => {
-          if (saved && saved.id) {
-            histItem.id = saved.id;
+          if (saved) {
+            this.historyList.unshift(saved);
             this.saveHistoryToStorage();
           }
+          this.refreshAllData();
         },
-        error: () => {}
+        error: () => {
+          this.historyList.unshift({
+            id: Date.now(),
+            userId: this.currentUserId,
+            itineraryId: itinId,
+            traveledAt,
+            durationMinutes
+          });
+          this.saveHistoryToStorage();
+        }
+      });
+    };
+
+    if (this.savedItinerary?.id) {
+      persistHistory(this.savedItinerary.id);
+    } else {
+      // Créer d'abord l'itinéraire en base MySQL pour synchroniser l'historique
+      this.routeService.createItinerary({
+        userId: this.currentUserId,
+        name: `${this.startQuery} ➔ ${this.endQuery}`,
+        startLocation: this.startQuery,
+        endLocation: this.endQuery,
+        startLat: this.startCoordinates.lat,
+        startLng: this.startCoordinates.lng,
+        endLat: this.endCoordinates.lat,
+        endLng: this.endCoordinates.lng,
+        distance: this.distanceKm,
+        duration: durationMinutes
+      }).subscribe({
+        next: (itin) => {
+          this.savedItinerary = itin;
+          if (itin.id) {
+            persistHistory(itin.id);
+          }
+        },
+        error: () => {
+          this.historyList.unshift({
+            id: Date.now(),
+            userId: this.currentUserId,
+            itineraryId: 1,
+            traveledAt,
+            durationMinutes
+          });
+          this.saveHistoryToStorage();
+        }
       });
     }
   }
@@ -712,13 +772,43 @@ export class AppComponent implements OnInit, OnDestroy {
 
   addToFavorites(): void {
     const favName = `${this.startQuery} ➔ ${this.endQuery}`;
-    const itinId = this.savedItinerary?.id || Date.now();
 
-    // 1. S'assurer que l'itinéraire est stocké avec ses coordonnées réelles
-    let existingItin = this.itinerariesList.find(i => i.id === itinId || i.name === favName);
-    if (!existingItin) {
-      existingItin = {
-        id: itinId,
+    const alreadyExists = this.favoritesList.some(f => f.name === favName || (this.savedItinerary?.id && f.itineraryId === this.savedItinerary.id));
+    if (alreadyExists) {
+      this.showToast('ℹ️ Ce trajet est déjà dans vos Favoris.');
+      return;
+    }
+
+    const persistFavorite = (itinId: number) => {
+      this.routeService.addFavorite({
+        userId: this.currentUserId,
+        itineraryId: itinId,
+        name: favName
+      }).subscribe({
+        next: (created) => {
+          this.favoritesList.unshift(created);
+          this.saveFavoritesToStorage();
+          this.showToast('⭐ Trajet ajouté à vos Favoris (MySQL) !');
+          this.refreshAllData();
+        },
+        error: () => {
+          this.favoritesList.unshift({
+            id: Date.now(),
+            userId: this.currentUserId,
+            itineraryId: itinId,
+            name: favName
+          });
+          this.saveFavoritesToStorage();
+          this.showToast('⭐ Trajet enregistré dans vos Favoris (local) !');
+        }
+      });
+    };
+
+    if (this.savedItinerary?.id) {
+      persistFavorite(this.savedItinerary.id);
+    } else {
+      // Créer d'abord l'itinéraire en base MySQL puis enregistrer le favori lié
+      this.routeService.createItinerary({
         userId: this.currentUserId,
         name: favName,
         startLocation: this.startQuery,
@@ -729,50 +819,25 @@ export class AppComponent implements OnInit, OnDestroy {
         endLng: this.endCoordinates.lng,
         distance: this.distanceKm,
         duration: this.durationMin
-      };
-      this.itinerariesList.unshift(existingItin);
-      this.saveItinerariesToStorage();
-    }
-
-    const newFav: Favorite = {
-      id: Date.now(),
-      userId: this.currentUserId,
-      itineraryId: existingItin.id,
-      name: favName
-    };
-
-    // Vérifier si déjà présent dans la liste locale
-    const alreadyExists = this.favoritesList.some(f => f.name === favName || (f.itineraryId && f.itineraryId === existingItin!.id));
-    if (alreadyExists) {
-      this.showToast('ℹ️ Ce trajet est déjà dans vos Favoris.');
-      return;
-    }
-
-    // Essayer l'API backend si l'itinéraire a un ID réel
-    if (this.savedItinerary?.id) {
-      this.routeService.addFavorite({
-        userId: this.currentUserId,
-        itineraryId: this.savedItinerary.id,
-        name: favName
       }).subscribe({
-        next: (created) => {
-          this.favoritesList.unshift(created || newFav);
-          this.showToast('⭐ Trajet ajouté à vos Favoris !');
-          this.saveFavoritesToStorage();
+        next: (itin) => {
+          this.savedItinerary = itin;
+          if (itin.id) {
+            persistFavorite(itin.id);
+          }
         },
         error: () => {
-          this.favoritesList.unshift(newFav);
+          const localItinId = Date.now();
+          this.favoritesList.unshift({
+            id: localItinId,
+            userId: this.currentUserId,
+            itineraryId: localItinId,
+            name: favName
+          });
           this.saveFavoritesToStorage();
           this.showToast('⭐ Trajet enregistré dans vos Favoris (local) !');
         }
       });
-    } else {
-      // Sauvegarder d'abord l'itinéraire en backend ou en fallback
-      this.favoritesList.unshift(newFav);
-      this.saveFavoritesToStorage();
-      this.showToast('⭐ Trajet enregistré dans vos Favoris !');
-      // Tenter aussi de persister l'itinéraire
-      this.saveRouteToBackend();
     }
   }
 
@@ -829,25 +894,26 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   deleteItinerary(id: number): void {
-    // 1. Mémoriser l'ID supprimé pour empêcher le ping de 10s de le restaurer
-    this.deletedItineraryIds.add(id);
-    this.saveDeletedItinerariesToStorage();
-
-    // 2. Suppression locale immédiate et garantie de la liste
+    // 1. Suppression locale immédiate pour une réactivité instantanée
     this.itinerariesList = this.itinerariesList.filter(i => i.id !== id);
     this.saveItinerariesToStorage();
 
-    // 3. Supprimer aussi des favoris si cet itinéraire y était
+    // 2. Supprimer aussi des favoris associés
     this.favoritesList = this.favoritesList.filter(f => f.itineraryId !== id);
     this.saveFavoritesToStorage();
 
-    // 4. Appel backend pour persister la suppression
+    // 3. Appel backend pour persister la suppression en base MySQL
     this.routeService.deleteItinerary(id).subscribe({
       next: () => {
-        this.showToast('🗑️ Itinéraire #' + id + ' supprimé avec succès.');
+        this.deletedItineraryIds.delete(id);
+        this.saveDeletedItinerariesToStorage();
+        this.showToast('🗑️ Itinéraire #' + id + ' supprimé de la base MySQL.');
+        this.refreshAllData();
       },
       error: () => {
-        this.showToast('🗑️ Itinéraire supprimé de votre liste.');
+        this.deletedItineraryIds.add(id);
+        this.saveDeletedItinerariesToStorage();
+        this.showToast('🗑️ Itinéraire supprimé localement (backend indisponible).');
       }
     });
   }

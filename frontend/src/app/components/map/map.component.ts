@@ -48,6 +48,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   public primaryRouteLine: L.Polyline | null = null;
   public alternativeRouteLines: L.Polyline[] = [];
   private riskCircles: L.Circle[] = [];
+  private userAccuracyCircle: L.Circle | null = null;
 
   // Noms d'adresses propres (sans balises HTML)
   public startLocationName: string = 'Votre position, Ariana';
@@ -78,9 +79,9 @@ export class MapComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   public totalDistanceKm: number = 4.7;
   public totalDurationMin: number = 9;
 
-  // État de sélection
-  public clickMode: 'start' | 'end' = 'start';
-  public selectionStatus: string = 'Cliquez sur la carte pour définir le point de départ';
+  // État de sélection (par défaut 'end' car le départ est déjà initialisé)
+  public clickMode: 'start' | 'end' = 'end';
+  public selectionStatus: string = 'Cliquez sur la carte pour définir la destination';
 
   // Zones à risque réelles
   public riskZones: RiskZoneOnMap[] = [
@@ -254,16 +255,17 @@ export class MapComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   handleMapClick(lat: number, lng: number): void {
     this.geoService.reverseGeocode(lat, lng).subscribe(addressName => {
-      const cleanAddr = this.cleanName(addressName);
-      if (this.clickMode === 'start') {
+      const cleanAddr = this.cleanName(addressName) || `Point (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      if (this.clickMode === 'start' && !this.startMarker) {
         this.setStartLocation(lat, lng, cleanAddr);
         this.clickMode = 'end';
         this.selectionStatus = 'Départ défini. Cliquez pour choisir la DESTINATION.';
       } else {
+        // Par défaut (comme Google Maps) : un clic sur la carte définit la destination et trace l'itinéraire
         this.setEndLocation(lat, lng, cleanAddr);
-        this.clickMode = 'start';
-        this.selectionStatus = 'Itinéraire calculé avec succès !';
-        this.traceRealRoutes();
+        this.clickMode = 'end';
+        this.selectionStatus = 'Destination définie : ' + cleanAddr;
+        this.traceRealRoutes(true);
       }
     });
   }
@@ -311,7 +313,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     this.traceRealRoutes();
   }
 
-  traceRealRoutes(): void {
+  traceRealRoutes(fitRouteBounds: boolean = true): void {
     if (!this.startMarker || !this.endMarker) return;
 
     const start = this.startMarker.getLatLng();
@@ -370,8 +372,10 @@ export class MapComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
       this.totalDurationMin = primary.durationMin;
       this.currentRouteSummary = primary.summaryName;
 
-      const bounds = L.latLngBounds([start, end]);
-      this.map.fitBounds(bounds, { padding: [50, 50] });
+      if (fitRouteBounds) {
+        const bounds = L.latLngBounds([start, end]);
+        this.map.fitBounds(bounds, { padding: [50, 50] });
+      }
 
       this.pointsSelected.emit({
         start: {
@@ -648,15 +652,37 @@ export class MapComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   zoomIn(): void { this.map.zoomIn(); }
   zoomOut(): void { this.map.zoomOut(); }
 
+  public showUserAccuracyCircle(lat: number, lng: number): void {
+    if (!this.map) return;
+    if (this.userAccuracyCircle) {
+      this.map.removeLayer(this.userAccuracyCircle);
+    }
+    this.userAccuracyCircle = L.circle([lat, lng], {
+      radius: 120,
+      color: '#1a73e8',
+      weight: 1.5,
+      opacity: 0.5,
+      fillColor: '#1a73e8',
+      fillOpacity: 0.14
+    }).addTo(this.map);
+  }
+
   locateUser(): void {
     this.geoService.getCurrentLocation().then(pos => {
-      this.map.setView([pos.lat, pos.lng], 16);
+      this.flyTo(pos.lat, pos.lng, 16);
+      this.showUserAccuracyCircle(pos.lat, pos.lng);
       this.geoService.reverseGeocode(pos.lat, pos.lng).subscribe(name => {
         const cleanName = this.cleanName(name);
         this.setStartLocation(pos.lat, pos.lng, cleanName || 'Votre position');
+        if (this.startMarker) {
+          this.startMarker.openPopup();
+        }
         this.clickMode = 'end';
-        this.selectionStatus = 'Position GPS détectée. Cliquez pour définir la destination.';
-        this.traceRealRoutes();
+        this.selectionStatus = 'Position GPS détectée. Cliquez sur la carte pour choisir la destination.';
+        if (this.endMarker) {
+          // Recalculer le trajet sans annuler le zoom sur votre position actuelle
+          this.traceRealRoutes(false);
+        }
       });
     });
   }

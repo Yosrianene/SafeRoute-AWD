@@ -82,13 +82,16 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [LANCEMENT] Demarrage du Route Service sur http://localhost:8080
-echo [SWAGGER]   http://localhost:8080/swagger-ui.html
-echo [ACTUATOR]  http://localhost:8080/actuator/health
-echo.
-echo Appuyez sur Ctrl+C pour arreter le service.
+echo [LANCEMENT] Demarrage d'Eureka Server (8761) et Route Service (8082)...
+echo [EUREKA]    http://localhost:8761
+echo [ROUTE-SVC] http://localhost:8082
+echo [SWAGGER]   http://localhost:8082/swagger-ui.html
+echo [ACTUATOR]  http://localhost:8082/actuator/health
+echo [FRONTEND]  cd frontend ^&^& npm start (http://localhost:4200)
 echo.
 
-%MVN% spring-boot:run
+start "SafeRoute - Eureka Server" cmd /k "%MVN% -pl eureka-server spring-boot:run"
+timeout /t 8 /nobreak >nul
+start "SafeRoute - Route Service" cmd /k "%MVN% -pl route-service spring-boot:run"
 
 pause

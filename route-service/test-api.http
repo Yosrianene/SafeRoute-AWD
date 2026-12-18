@@ -1,0 +1,42 @@
+### Route Service (MS3) - tests directs (port 8082)
+### Ouvrir avec l'extension REST Client dans VS Code
+
+@baseUrl = http://localhost:8082
+@userId = 1
+
+### Health
+GET {{baseUrl}}/actuator/health
+
+### POST /api/routes/search : chercher, scorer et sauvegarder un itinéraire
+POST {{baseUrl}}/api/routes/search
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "startLocation": "Tunis Centre",
+  "endLocation": "La Marsa",
+  "startLat": 36.8065,
+  "startLng": 10.1815,
+  "endLat": 36.8782,
+  "endLng": 10.3247
+}
+
+### GET /api/routes/safe?from=lat,lng&to=lat,lng : itinéraire le plus sûr
+GET {{baseUrl}}/api/routes/safe?from=36.8065,10.1815&to=36.8782,10.3247
+
+### GET /api/routes/history : historique de l'utilisateur courant
+GET {{baseUrl}}/api/routes/history
+X-User-Id: {{userId}}
+
+### POST /api/routes/favorites : ajouter un favori
+POST {{baseUrl}}/api/routes/favorites
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "itineraryId": 1,
+  "name": "Trajet du matin"
+}
+
+### Liste des analyses de sécurité
+GET {{baseUrl}}/api/routes/safe/all
