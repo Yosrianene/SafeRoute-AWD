@@ -15,11 +15,11 @@ Double-cliquer sur `run.bat`
 ### Option 3 : Terminal dans VS Code
 ```bash
 # 1. Démarrer Eureka Server (port 8761)
-cd eureka-server
+cd infrastructure/eureka-server
 mvn spring-boot:run
 
 # 2. Démarrer Route Service (port 8082)
-cd route-service
+cd microservices/route-service
 mvn spring-boot:run
 ```
 

@@ -19,8 +19,8 @@
     <description>SafeRoute - MS3 Route Service (Eureka Server + Route Service)</description>
 
     <modules>
-        <module>eureka-server</module>
-        <module>route-service</module>
+        <module>infrastructure/eureka-server</module>
+        <module>microservices/route-service</module>
     </modules>
 
     <properties>

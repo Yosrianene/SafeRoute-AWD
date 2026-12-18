@@ -90,8 +90,8 @@ echo [ACTUATOR]  http://localhost:8082/actuator/health
 echo [FRONTEND]  cd frontend ^&^& npm start (http://localhost:4200)
 echo.
 
-start "SafeRoute - Eureka Server" cmd /k "%MVN% -pl eureka-server spring-boot:run"
+start "SafeRoute - Eureka Server" cmd /k "%MVN% -pl infrastructure/eureka-server spring-boot:run"
 timeout /t 8 /nobreak >nul
-start "SafeRoute - Route Service" cmd /k "%MVN% -pl route-service spring-boot:run"
+start "SafeRoute - Route Service" cmd /k "%MVN% -pl microservices/route-service spring-boot:run"
 
 pause
