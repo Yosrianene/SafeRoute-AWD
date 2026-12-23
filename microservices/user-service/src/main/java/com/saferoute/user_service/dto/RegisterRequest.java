@@ -1,8 +1,8 @@
 package com.saferoute.user_service.dto;
 
 import com.saferoute.user_service.model.ModeTransport;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
+import javax.validation.constraints.Email;
+import javax.validation.constraints.NotBlank;
 
 /**
  * Corps de POST /api/users/register : un citoyen crée son profil.

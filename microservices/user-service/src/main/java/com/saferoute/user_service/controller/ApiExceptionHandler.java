@@ -22,7 +22,7 @@ public class ApiExceptionHandler {
 	// Erreurs levées volontairement dans le contrôleur (403, 404, 409, 400...)
 	@ExceptionHandler(ResponseStatusException.class)
 	public ResponseEntity<ErrorResponse> handleStatus(ResponseStatusException ex) {
-		int code = ex.getStatusCode().value();
+		int code = ex.getStatus().value();
 		return ResponseEntity.status(code).body(new ErrorResponse(code, ex.getReason()));
 	}
 

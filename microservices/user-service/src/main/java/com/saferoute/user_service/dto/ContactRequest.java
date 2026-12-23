@@ -1,6 +1,6 @@
 package com.saferoute.user_service.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import javax.validation.constraints.NotBlank;
 
 /**
  * Corps de POST /api/users/me/contacts : nouveau contact d'urgence.

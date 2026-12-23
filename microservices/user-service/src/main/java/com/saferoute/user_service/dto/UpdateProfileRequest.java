@@ -1,7 +1,7 @@
 package com.saferoute.user_service.dto;
 
 import com.saferoute.user_service.model.ModeTransport;
-import jakarta.validation.constraints.Email;
+import javax.validation.constraints.Email;
 
 /**
  * Corps de PUT /api/users/me : l'utilisateur modifie son propre profil.
