@@ -2,14 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { keycloak } from '../keycloak';
-import {
-  Favorite,
-  Itinerary,
-  RouteHistory,
-  RouteStats,
-  SearchRequest,
-  SearchResponse,
-} from './route.model';
+import { Favorite, Itinerary, ItineraryRequest, RouteHistory, RouteStats } from './route.model';
 
 // Tous les appels à MS3 (route-service), via l'API Gateway.
 // MS3 lit l'utilisateur dans le token et refuse (403) les données des autres.
@@ -20,8 +13,14 @@ export class RouteApi {
 
   // ----- Itinéraires -----
 
-  search(body: SearchRequest): Observable<SearchResponse> {
-    return this.http.post<SearchResponse>(`${this.base}/search`, body);
+  /** Si le même départ et la même arrivée existent déjà, MS3 met à jour cet itinéraire. */
+  save(body: ItineraryRequest): Observable<Itinerary> {
+    return this.http.post<Itinerary>(`${this.base}/itineraries`, body);
+  }
+
+  /** Itinéraires de tous les utilisateurs (ADMIN). */
+  allItineraries(): Observable<Itinerary[]> {
+    return this.http.get<Itinerary[]>(`${this.base}/itineraries`);
   }
 
   itineraries(): Observable<Itinerary[]> {

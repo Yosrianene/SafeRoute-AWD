@@ -1,8 +1,10 @@
 <div class="stack">
   <section class="welcome">
     <h2>Bonjour {{ home()?.firstName || user }} !</h2>
-    <p>Voici un aperçu des incidents signalés sur SafeRoute.</p>
+    <p>Voici un aperçu de vos trajets et des incidents signalés sur SafeRoute.</p>
   </section>
+
+  <app-trajet-overview />
 
   <!-- Hors du profil : reste visible même si user-service ne répond pas -->
   <app-incident-overview />
@@ -82,6 +84,14 @@
           <p class="label">Administration</p>
           <p class="value">Gestion des utilisateurs</p>
           <p class="hint">Bloquer, débloquer, changer les rôles</p>
+        </div>
+      </a>
+      <a class="card info-card" routerLink="/app/itineraires-citoyens">
+        <span class="icon-tile"><app-icon name="map" /></span>
+        <div>
+          <p class="label">Administration</p>
+          <p class="value">Itinéraires des citoyens</p>
+          <p class="hint">Consulter et supprimer les itinéraires</p>
         </div>
       </a>
     </section>

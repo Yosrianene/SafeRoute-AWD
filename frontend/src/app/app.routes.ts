@@ -75,6 +75,12 @@ export const routes: Routes = [
         title: 'Historique des trajets',
       },
       {
+        path: 'itineraires-citoyens',
+        loadComponent: () =>
+          import('./pages/admin-itineraires/admin-itineraires').then((m) => m.AdminItineraires),
+        title: 'Itinéraires des citoyens',
+      },
+      {
         path: 'soon',
         component: Placeholder,
         title: soonTitle,

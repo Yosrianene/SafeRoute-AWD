@@ -48,6 +48,7 @@ export class Shell {
     ? [
         { label: 'Gestion des utilisateurs', icon: 'users', link: '/app/users' },
         { label: 'Modération', icon: 'shield', link: '/app/moderation' },
+        { label: 'Itinéraires des citoyens', icon: 'map', link: '/app/itineraires-citoyens' },
       ]
     : [];
 

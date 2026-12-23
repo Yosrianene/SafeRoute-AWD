@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
@@ -9,8 +9,9 @@ import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-favoris',
-  imports: [DatePipe, RouterLink, Icon],
+  imports: [DecimalPipe, RouterLink, Icon],
   templateUrl: './favoris.html',
+  styleUrl: './favoris.css',
 })
 export class Favoris {
   private readonly api = inject(RouteApi);

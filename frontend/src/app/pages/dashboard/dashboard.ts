@@ -7,10 +7,11 @@ import { UserApi } from '../../core/user-api';
 import { isAdmin, username } from '../../keycloak';
 import { Icon } from '../../shared/icon';
 import { IncidentOverview } from './incident-overview';
+import { TrajetOverview } from './trajet-overview';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, IncidentOverview],
+  imports: [RouterLink, Icon, IncidentOverview, TrajetOverview],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {

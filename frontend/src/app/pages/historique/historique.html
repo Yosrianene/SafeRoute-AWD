@@ -68,15 +68,23 @@
                   <td>{{ h.traveledAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td>{{ h.durationMinutes ?? '—' }} min</td>
                   <td>
-                    <button
-                      type="button"
-                      class="btn-icon btn-icon-danger"
-                      [attr.aria-label]="'Supprimer le trajet ' + h.nom"
-                      [disabled]="busy()"
-                      (click)="supprimer(h)"
-                    >
-                      <app-icon name="trash" />
-                    </button>
+                    <div class="actions">
+                      <a
+                        class="btn btn-outline btn-sm"
+                        routerLink="/app/itineraires"
+                        [queryParams]="{ trajet: h.itineraryId }"
+                        >Refaire</a
+                      >
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon-danger"
+                        [attr.aria-label]="'Supprimer le trajet ' + h.nom"
+                        [disabled]="busy()"
+                        (click)="supprimer(h)"
+                      >
+                        <app-icon name="trash" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }

@@ -1,0 +1,27 @@
+.favoris {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.titre,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.titre {
+  flex-wrap: nowrap;
+}
+
+.card-title,
+.stack p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.favoris .btn-primary {
+  margin-top: auto;
+}

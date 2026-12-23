@@ -1,14 +1,17 @@
-// Types échangés avec MS3 (route-service).
+// Types échangés avec MS3 (route-service) et types des trajets calculés.
 
 export interface Point {
   lat: number;
   lng: number;
 }
 
-export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
+export interface Lieu extends Point {
+  nom: string;
+}
 
 export interface Itinerary {
   id: number;
+  userId: string;
   name: string;
   startLocation: string;
   endLocation: string;
@@ -18,29 +21,19 @@ export interface Itinerary {
   endLng: number;
   distance: number | null;
   duration: number | null;
+  createdAt: string;
 }
 
-export interface SearchRequest {
+export interface ItineraryRequest {
+  name: string;
   startLocation: string;
   endLocation: string;
   startLat: number;
   startLng: number;
   endLat: number;
   endLng: number;
-}
-
-export interface RouteOption {
-  label: string;
-  distanceKm: number;
-  durationMinutes: number;
-  safetyScore: number;
-  riskLevel: RiskLevel;
-  recommended: boolean;
-}
-
-export interface SearchResponse {
-  itinerary: Itinerary;
-  options: RouteOption[];
+  distance: number;
+  duration: number;
 }
 
 export interface Favorite {
@@ -59,10 +52,37 @@ export interface RouteHistory {
 
 export interface RouteStats {
   totalTrips: number;
+  savedItinerariesCount: number;
   totalDistanceKm: number;
   totalDurationMinutes: number;
   mostFrequentDestination: string;
 }
+
+// ----- Trajets calculés sur les vraies routes (voir trace-api.ts) -----
+
+export type ModeTrajet = 'VOITURE' | 'VELO' | 'MARCHE';
+
+export const MODES: { value: ModeTrajet; label: string }[] = [
+  { value: 'VOITURE', label: '🚗 Voiture' },
+  { value: 'VELO', label: '🚲 Vélo' },
+  { value: 'MARCHE', label: '🚶 Marche' },
+];
+
+export interface Etape {
+  texte: string; // affiché à l'écran
+  voix: string; // lu à voix haute
+  debutM: number; // distance entre le départ et cette étape
+}
+
+export interface Trajet {
+  points: Point[];
+  distanceKm: number;
+  dureeMin: number;
+  resume: string;
+  etapes: Etape[];
+}
+
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export const RISQUES: Record<RiskLevel, { label: string; badge: string }> = {
   LOW: { label: 'Risque faible', badge: 'badge badge-success' },

@@ -1,10 +1,6 @@
-import { Point } from './route.model';
+import { Lieu } from './route.model';
 
 // Lieux connus de Tunisie (liste de Yosri, MS3), proposés dans les champs Départ et Arrivée.
-export interface Lieu extends Point {
-  nom: string;
-}
-
 export const LIEUX: Lieu[] = [
   { nom: 'Eagle Soccer Club, Cebalat Ben Ammar, Ariana', lat: 36.8925, lng: 10.158 },
   { nom: 'Avenue Habib Bourguiba, Tunis Centre', lat: 36.8008, lng: 10.18 },
@@ -73,7 +69,16 @@ export const LIEUX: Lieu[] = [
   { nom: 'Kébili (Douz - Porte du Désert), Kébili', lat: 33.705, lng: 8.969 },
 ];
 
-export function trouverLieu(nom: string): Lieu | undefined {
-  const cherche = nom.trim().toLowerCase();
-  return LIEUX.find((l) => l.nom.toLowerCase() === cherche);
+/** Texte sans accents ni majuscules, pour comparer ce que l'utilisateur tape. */
+export function normaliser(texte: string): string {
+  return texte
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+export function chercherLieux(texte: string): Lieu[] {
+  const mots = normaliser(texte).split(/\s+/);
+  return LIEUX.filter((l) => mots.every((mot) => normaliser(l.nom).includes(mot))).slice(0, 5);
 }

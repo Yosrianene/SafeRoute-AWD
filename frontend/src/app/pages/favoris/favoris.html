@@ -13,59 +13,52 @@
 
   @if (favoris(); as liste) {
     @if (liste.length) {
-      <div class="card table-card">
-        <div class="table-scroll">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Nom</th>
-                <th scope="col">Trajet</th>
-                <th scope="col">Ajouté le</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (f of liste; track f.id) {
-                <tr>
-                  <td>{{ f.name }}</td>
-                  <td>
-                    {{ f.trajet ? f.trajet.startLocation + ' → ' + f.trajet.endLocation : '—' }}
-                  </td>
-                  <td>{{ f.createdAt | date: 'dd/MM/yyyy' }}</td>
-                  <td>
-                    <div class="actions">
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        [disabled]="busy()"
-                        (click)="trajetEffectue(f)"
-                      >
-                        Trajet effectué
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-outline btn-sm"
-                        [disabled]="busy()"
-                        (click)="renommer(f)"
-                      >
-                        Renommer
-                      </button>
-                      <button
-                        type="button"
-                        class="btn-icon btn-icon-danger"
-                        [attr.aria-label]="'Retirer ' + f.name + ' des favoris'"
-                        [disabled]="busy()"
-                        (click)="retirer(f)"
-                      >
-                        <app-icon name="trash" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+      <div class="favoris">
+        @for (f of liste; track f.id) {
+          <article class="card stack">
+            <div class="titre">
+              <span class="icon-tile"><app-icon name="star" /></span>
+              <h2 class="card-title">{{ f.name }}</h2>
+            </div>
+            @if (f.trajet; as t) {
+              <p class="muted">{{ t.startLocation }} → {{ t.endLocation }}</p>
+              <p>{{ t.distance | number: '1.0-1' }} km · {{ t.duration }} min</p>
+            }
+            <a
+              class="btn btn-primary"
+              routerLink="/app/itineraires"
+              [queryParams]="{ trajet: f.itineraryId }"
+              >Démarrer ce trajet</a
+            >
+            <div class="actions">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                [disabled]="busy()"
+                (click)="trajetEffectue(f)"
+              >
+                Trajet effectué
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                [disabled]="busy()"
+                (click)="renommer(f)"
+              >
+                Renommer
+              </button>
+              <button
+                type="button"
+                class="btn-icon btn-icon-danger"
+                [attr.aria-label]="'Retirer ' + f.name + ' des favoris'"
+                [disabled]="busy()"
+                (click)="retirer(f)"
+              >
+                <app-icon name="trash" />
+              </button>
+            </div>
+          </article>
+        }
       </div>
     } @else {
       <div class="card empty">

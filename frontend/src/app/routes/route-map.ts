@@ -9,9 +9,10 @@ import {
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
-import { Point } from './route.model';
+import { Incident, typeLabel } from '../incidents/incident.model';
+import { Point, Trajet } from './route.model';
 
-/** Carte d'un trajet : départ en vert, arrivée en rouge, reliés par un trait direct. */
+/** Carte d'un trajet : départ, arrivée, tracés possibles, incidents proches et position GPS. */
 @Component({
   selector: 'app-route-map',
   template: `<div #carte class="carte"></div>`,
@@ -31,14 +32,24 @@ import { Point } from './route.model';
 export class RouteMap implements AfterViewInit, OnDestroy {
   readonly depart = input<Point | null>(null);
   readonly arrivee = input<Point | null>(null);
+  readonly trajets = input<Trajet[]>([]);
+  readonly choisi = input(0);
+  readonly incidents = input<Incident[]>([]);
+  readonly position = input<Point | null>(null);
   readonly pointChoisi = output<Point>();
+  readonly trajetChoisi = output<number>();
 
   private readonly carteEl = viewChild.required<ElementRef<HTMLDivElement>>('carte');
-  private readonly calque = L.layerGroup();
+  private readonly traces = L.layerGroup();
+  private readonly dangers = L.layerGroup();
+  private readonly suivi = L.layerGroup();
   private map?: L.Map;
 
   constructor() {
-    effect(() => this.dessiner(this.depart(), this.arrivee()));
+    effect(() => this.dessinerTraces());
+    effect(() => this.dessinerIncidents());
+    effect(() => this.suivre());
+    effect(() => this.cadrer());
   }
 
   ngAfterViewInit(): void {
@@ -47,41 +58,65 @@ export class RouteMap implements AfterViewInit, OnDestroy {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap',
     }).addTo(this.map);
-    this.calque.addTo(this.map);
+    for (const calque of [this.traces, this.dangers, this.suivi]) calque.addTo(this.map);
     this.map.on('click', (e: L.LeafletMouseEvent) =>
       this.pointChoisi.emit({ lat: e.latlng.lat, lng: e.latlng.lng }),
     );
-    this.dessiner(this.depart(), this.arrivee());
-    setTimeout(() => this.map?.invalidateSize(), 0);
+    setTimeout(() => {
+      this.map?.invalidateSize();
+      this.cadrer();
+    });
   }
 
   ngOnDestroy(): void {
     this.map?.remove();
+    this.map = undefined;
   }
 
-  private dessiner(depart: Point | null, arrivee: Point | null): void {
-    if (!this.map) return;
-    this.calque.clearLayers();
-    this.marqueur(depart, '#12b76a', 'Départ');
-    this.marqueur(arrivee, '#dc2626', 'Arrivée');
-    if (depart && arrivee) {
-      const trait = L.polyline(
-        [
-          [depart.lat, depart.lng],
-          [arrivee.lat, arrivee.lng],
-        ],
-        { color: '#101828', weight: 3, dashArray: '6 8' },
-      ).addTo(this.calque);
-      this.map.fitBounds(trait.getBounds(), { padding: [40, 40], maxZoom: 15 });
-    } else if (depart ?? arrivee) {
-      const p = (depart ?? arrivee)!;
-      this.map.panTo([p.lat, p.lng]);
+  private dessinerTraces(): void {
+    this.traces.clearLayers();
+    const choisi = this.choisi();
+    const lignes = this.trajets().map((t, i) =>
+      L.polyline(t.points, {
+        color: i === choisi ? '#047857' : '#98a2b3',
+        weight: i === choisi ? 6 : 5,
+        opacity: i === choisi ? 0.9 : 0.7,
+        bubblingMouseEvents: false,
+      }).on('click', () => this.trajetChoisi.emit(i)),
+    );
+    // Le trajet choisi est dessiné en dernier, donc au-dessus des autres
+    lignes.sort((a, b) => a.options.weight! - b.options.weight!);
+    for (const ligne of lignes) ligne.addTo(this.traces);
+    this.rond(this.depart(), '#12b76a', 'Départ', this.traces);
+    this.rond(this.arrivee(), '#dc2626', 'Arrivée', this.traces);
+  }
+
+  private dessinerIncidents(): void {
+    this.dangers.clearLayers();
+    for (const i of this.incidents()) {
+      const p = { lat: i.latitude, lng: i.longitude };
+      this.rond(p, '#f59e0b', typeLabel(i.type), this.dangers);
     }
   }
 
-  private marqueur(p: Point | null, couleur: string, titre: string): void {
+  private suivre(): void {
+    this.suivi.clearLayers();
+    const p = this.position();
     if (!p) return;
-    L.circleMarker([p.lat, p.lng], {
+    this.rond(p, '#2563eb', 'Votre position', this.suivi);
+    this.map?.setView(p, Math.max(this.map.getZoom(), 15), { animate: false });
+  }
+
+  private cadrer(): void {
+    const trajet = this.trajets()[this.choisi()];
+    const points = trajet?.points ?? [this.depart(), this.arrivee()].filter((p) => p !== null);
+    if (!this.map || !points.length) return;
+    this.map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 15 });
+  }
+
+  private rond(p: Point | null, couleur: string, titre: string, calque: L.LayerGroup): void {
+    if (!p) return;
+    L.circleMarker(p, {
       radius: 10,
       color: '#ffffff',
       weight: 3,
@@ -89,6 +124,6 @@ export class RouteMap implements AfterViewInit, OnDestroy {
       fillOpacity: 1,
     })
       .bindTooltip(titre)
-      .addTo(this.calque);
+      .addTo(calque);
   }
 }
