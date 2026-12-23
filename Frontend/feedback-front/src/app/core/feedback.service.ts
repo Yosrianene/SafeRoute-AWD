@@ -1,7 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, retry, throwError, timer } from 'rxjs';
-import { CONFIG } from './config';
 
 export type TypeCible = 'INCIDENT' | 'ROUTE' | 'ZONE';
 
@@ -33,7 +32,7 @@ export interface Stats {
 @Injectable({ providedIn: 'root' })
 export class FeedbackService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${CONFIG.gatewayUrl}/api/feedbacks`;
+  private readonly url = '/api/feedbacks';
 
   list(typeCible?: TypeCible | '', cibleId?: string): Observable<Page<Feedback>> {
     let params = new HttpParams().set('size', 100).set('sort', 'date,desc');

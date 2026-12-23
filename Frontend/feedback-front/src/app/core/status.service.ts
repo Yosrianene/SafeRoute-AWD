@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { CONFIG } from './config';
 
 /** État des briques (Actuator) affiché en bas du menu : Gateway, Eureka, Feedback Service. */
 @Injectable({ providedIn: 'root' })
@@ -12,7 +11,7 @@ export class StatusService {
 
   refresh(): void {
     // La Gateway publie la santé de son lien avec Eureka (composant discoveryComposite)
-    this.http.get<any>(`${CONFIG.gatewayUrl}/actuator/health`).subscribe({
+    this.http.get<any>('/actuator/health').subscribe({
       next: h => { this.gateway.set(h.status === 'UP'); this.eureka.set(h.components?.discoveryComposite?.status === 'UP'); },
       error: e => {
         const h = e.error;
@@ -21,7 +20,7 @@ export class StatusService {
       },
     });
     // Santé du MS6 via la Gateway (route par découverte Eureka)
-    this.http.get<any>(`${CONFIG.gatewayUrl}/feedback-service/actuator/health`).subscribe({
+    this.http.get<any>('/feedback-service/actuator/health').subscribe({
       next: h => this.feedback.set(h.status === 'UP'),
       error: () => this.feedback.set(false),
     });

@@ -31,7 +31,7 @@ export class Dashboard implements OnInit {
   /** Répartition des avis par type de cible, pour l'anneau. */
   protected readonly parType = computed(() => {
     const a = this.avis();
-    const couleurs = ['#f59e0b', '#1a73c8', '#0f9d6b'];
+    const couleurs = ['#f59e0b', '#1a73c8', '#12b76a'];
     let debut = 0;
     return TYPES.map((t, i) => {
       const n = a.filter(f => f.typeCible === t.value).length;

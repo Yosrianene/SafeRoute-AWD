@@ -6,7 +6,7 @@ Partie de **Iyed Maghraoui** dans le projet SafeRoute (module AWD 4SSA12) : coll
 ## Architecture
 
 ```
-Front Angular (4200) ──► API Gateway (8080) ──► feedback-service (8086) ──► MySQL feedback_db
+Front Angular (4200) ──► API Gateway (8888) ──► feedback-service (8086) ──► MySQL feedback_db
                              │        ▲                 │
                              ▼        │                 ▼
                          Keycloak (8180, token JWT)   Eureka (8761, annuaire)
@@ -18,29 +18,45 @@ Front Angular (4200) ──► API Gateway (8080) ──► feedback-service (80
 SafeRoute-Iyed/
 ├── Backend/
 │   ├── eureka-server/      Spring Boot – annuaire des services (8761)
-│   ├── api-gateway/        Spring Cloud Gateway – point d'entrée unique (8080)
-│   ├── feedback-service/   Spring Boot – MS6 Feedback (8086) + feedback_db.sql
-│   └── keycloak/           realm saferoute + script de démarrage (8180)
+│   ├── api-gateway/        Spring Cloud Gateway – point d'entrée unique (8888)
+│   ├── feedback-service/   Spring Boot – MS6 Feedback (8086) + tests (src/test)
+│   └── keycloak/           Keycloak 26 (Docker) + realm saferoute (8180)
 ├── Frontend/
 │   └── feedback-front/     Angular – pages Avis (4200)
 ├── Documentation/          présentation et diagrammes
 └── README.md
 ```
 
+## Technologies
+
+| Partie | Technologie |
+|---|---|
+| Back | Java 17, Spring Boot 4.0.10, Spring Cloud 2025.1.4 (Eureka, Gateway, OpenFeign, Resilience4j), springdoc 3.0.3 |
+| Base de données | MySQL (XAMPP), base `feedback_db` créée automatiquement |
+| Sécurité | Keycloak 26.8.2 (Docker), token JWT vérifié par `issuer-uri` |
+| Tests | JUnit 5, MockMvc, spring-security-test |
+| Front | Angular 21, keycloak-js, proxy `/api` → Gateway |
+
 ## Prérequis
 
-Java 21, MySQL (XAMPP), Node.js 22 ou plus.
+Java 17 ou plus, MySQL (XAMPP), Docker Desktop, Node.js 22 ou plus.
 
 ## Lancer le projet (dans cet ordre, un terminal par ligne)
 
-1. **MySQL** : démarrer XAMPP, puis exécuter `Backend/feedback-service/feedback_db.sql` dans phpMyAdmin (une seule fois).
-2. **Keycloak** : `Backend\keycloak\start-keycloak.cmd` (le premier lancement télécharge Keycloak).
+1. **MySQL** : démarrer MySQL dans XAMPP (utilisateur `root` sans mot de passe ; la base se crée toute seule).
+2. **Keycloak** : `cd Backend\keycloak` puis `docker compose up -d` → http://localhost:8180
 3. **Eureka** : `cd Backend\eureka-server` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8761
 4. **Feedback** : `cd Backend\feedback-service` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8086/swagger-ui/index.html
-5. **Gateway** : `cd Backend\api-gateway` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8080/api/feedbacks
+5. **Gateway** : `cd Backend\api-gateway` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8888/api/feedbacks
 6. **Front** : `cd Frontend\feedback-front` puis `npm install` (une fois) et `npm start` → http://localhost:4200
 
 Comptes Keycloak : `user1 / user1` (citoyen), `admin1 / admin1` (administrateur).
+
+## Tests
+
+`cd Backend\feedback-service` puis `.\mvnw.cmd test` (MySQL doit être démarré) : création (201 + Location),
+note invalide (400), doublon (409), modification par un autre (403), suppression par un ADMIN (204),
+sans token (401), statistiques.
 
 ## Endpoints (via la Gateway)
 

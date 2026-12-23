@@ -28,7 +28,7 @@
   },
   "clients": [
     {
-      "clientId": "saferoute-front",
+      "clientId": "saferoute-frontend",
       "name": "SafeRoute Front-end",
       "enabled": true,
       "publicClient": true,
