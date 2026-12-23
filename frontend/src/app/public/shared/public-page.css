@@ -1,0 +1,146 @@
+/* Thème des pages publiques. Chaque règle est limitée à .pub. */
+.pub {
+  --pub-bg: #050b1a;
+  --pub-text: #eaf1ff;
+  --pub-muted: #a3b4d6;
+  --pub-blue: #2563ff;
+  --pub-cyan: #3ad7ff;
+  --pub-red: #ff5064;
+  --pub-green: #12b76a;
+  --pub-line: rgba(140, 180, 255, 0.16);
+  --pub-width: 1240px;
+  --pub-gutter: clamp(18px, 4vw, 40px);
+  --pub-nav: 72px;
+  --pub-display: Bahnschrift, 'DIN Alternate', 'D-DIN', Inter, 'Segoe UI', sans-serif;
+  --sr-text: var(--pub-text);
+
+  display: block;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--pub-bg);
+  color: var(--pub-text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+html:has(.pub),
+html:has(.pub) body {
+  background: #050b1a;
+  color-scheme: dark;
+}
+
+.pub main {
+  outline: none;
+}
+
+.pub :focus-visible {
+  outline-color: var(--pub-cyan);
+}
+
+.pub h1,
+.pub h2,
+.pub h3 {
+  font-family: var(--pub-display);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.pub-skip {
+  position: fixed;
+  top: -80px;
+  left: 16px;
+  z-index: 60;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--pub-cyan);
+  color: #04122b;
+  font-weight: 600;
+}
+
+.pub-skip:focus {
+  top: 12px;
+}
+
+.pub-section {
+  display: block;
+  max-width: var(--pub-width);
+  margin: 0 auto;
+  padding: clamp(72px, 10vw, 128px) var(--pub-gutter) 0;
+  scroll-margin-top: 24px;
+}
+
+.pub-title {
+  max-width: 22ch;
+  font-size: clamp(30px, 4.2vw, 48px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.pub-lead {
+  max-width: 60ch;
+  margin-top: 16px;
+  color: var(--pub-muted);
+  font-size: clamp(16px, 1.4vw, 18px);
+}
+
+.pub-glass {
+  border: 1px solid var(--pub-line);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(120, 165, 255, 0.12), rgba(120, 165, 255, 0.03));
+  box-shadow: 0 18px 50px rgba(0, 4, 20, 0.45);
+}
+
+.pub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.pub-btn-primary {
+  background: #2563ff;
+  box-shadow: 0 10px 30px rgba(37, 99, 255, 0.35);
+  color: #fff;
+}
+
+.pub-btn-primary:hover {
+  background: #1d55ec;
+  box-shadow: 0 10px 36px rgba(58, 215, 255, 0.35);
+}
+
+.pub-btn-ghost {
+  border-color: rgba(140, 180, 255, 0.35);
+  background: rgba(120, 165, 255, 0.06);
+  color: var(--pub-text);
+}
+
+.pub-btn-ghost:hover {
+  border-color: var(--pub-cyan);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pub-reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.6s ease-out;
+  }
+
+  .pub-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}

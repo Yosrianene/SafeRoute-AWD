@@ -1,0 +1,35 @@
+<section id="a-propos" class="ld-sec" aria-labelledby="capot-titre">
+  <div class="ld-wrap inner">
+    <div class="text rv">
+      <p class="kicker">À propos · pour le jury et les curieux</p>
+      <h2 id="capot-titre">Sous le capot</h2>
+      <p class="desc">
+        Sept microservices derrière une seule porte d’entrée. L’API Gateway reçoit les demandes,
+        Keycloak sécurise l’accès. Survolez la pile pour l’ouvrir.
+      </p>
+      <ul class="chips" aria-label="Les microservices">
+        @for (service of services; track service) {
+          <li>{{ service }}</li>
+        }
+      </ul>
+    </div>
+
+    <div
+      class="hood"
+      role="img"
+      aria-label="Pile en trois couches : les 7 services, puis l’API Gateway avec Keycloak, puis les applications web et mobile"
+    >
+      <div class="layers">
+        <div class="pl base">
+          @for (cell of cells; track cell) {
+            <span></span>
+          }
+          <span class="red"></span>
+          <p>7 services</p>
+        </div>
+        <div class="pl pl2">API Gateway · Keycloak</div>
+        <div class="pl pl3">Web et mobile</div>
+      </div>
+    </div>
+  </div>
+</section>

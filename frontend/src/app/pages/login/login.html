@@ -1,0 +1,25 @@
+<main class="login">
+  <section class="login-brand">
+    <h1>Déplacez-vous en toute sécurité</h1>
+    <p>Votre profil, vos préférences de trajet et vos contacts d’urgence au même endroit.</p>
+    <ul>
+      <li><app-icon name="shield" /> Compte protégé par Keycloak</li>
+      <li><app-icon name="phone" /> Contacts d’urgence toujours à portée de main</li>
+      <li><app-icon name="compass" /> Préférences de déplacement personnalisées</li>
+    </ul>
+  </section>
+
+  <section class="login-panel">
+    <div class="card login-card">
+      <app-logo />
+      <h2>Bienvenue</h2>
+      <p class="muted">Connectez-vous pour accéder à votre tableau de bord.</p>
+      <button type="button" class="btn btn-primary btn-block" (click)="login()">
+        Se connecter
+      </button>
+      <button type="button" class="btn btn-outline btn-block" (click)="register()">
+        Créer un compte
+      </button>
+    </div>
+  </section>
+</main>
