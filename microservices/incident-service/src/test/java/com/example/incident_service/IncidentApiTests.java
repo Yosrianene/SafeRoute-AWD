@@ -1,5 +1,6 @@
 package com.example.incident_service;
 
+import com.example.incident_service.config.CompteClient;
 import com.example.incident_service.event.OutboxEvent;
 import com.example.incident_service.event.OutboxPublisher;
 import com.example.incident_service.model.*;
@@ -40,6 +41,7 @@ class IncidentApiTests {
     @Autowired OutboxEventRepository outbox;
     @Autowired OutboxPublisher publisher;
     @MockBean RabbitTemplate rabbit;
+    @MockBean CompteClient comptes;
 
     @BeforeEach
     void vider() {
@@ -181,6 +183,17 @@ class IncidentApiTests {
         // Token sans aucun rôle
         mvc.perform(delete("/api/incidents/{id}", id).with(jwt())).andExpect(status().isForbidden());
         assertThat(incidents.findById(id).orElseThrow().getStatus()).isEqualTo(IncidentStatus.EN_ATTENTE);
+    }
+
+    @Test
+    void unCompteBloqueEstRefuse() throws Exception {
+        when(comptes.estBloque(argThat(j -> j != null && "bloque-1".equals(j.getSubject())))).thenReturn(true);
+        mvc.perform(get("/api/incidents").with(token("bloque-1", "USER"))).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Votre compte est bloqué. Contactez un administrateur."));
+        mvc.perform(post("/api/incidents").with(token("bloque-1", "USER")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"ACCIDENT\",\"latitude\":1,\"longitude\":1}")).andExpect(status().isForbidden());
+        assertThat(incidents.count()).isZero();
+        mvc.perform(get("/api/incidents").with(token("user-1", "USER"))).andExpect(status().isOk());
     }
 
     @Test

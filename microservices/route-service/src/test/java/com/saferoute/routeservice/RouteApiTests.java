@@ -1,18 +1,25 @@
 package com.saferoute.routeservice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockJwt;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.saferoute.routeservice.config.CompteClient;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.core.publisher.Mono;
 
 /**
  * Droits d'accès avec de faux tokens Keycloak. MySQL doit être démarré, comme pour user-service.
@@ -26,6 +33,7 @@ class RouteApiTests {
             "startLat", 36.8065, "startLng", 10.1815, "endLat", 36.8782, "endLng", 10.3247);
 
     @Autowired WebTestClient http;
+    @MockBean CompteClient comptes;
 
     private final String uid = "test-" + UUID.randomUUID();
     private Long trajet;
@@ -43,6 +51,11 @@ class RouteApiTests {
                 .expectStatus().isCreated().expectBody(JsonNode.class).returnResult().getResponseBody();
         trajet = r.get("itinerary").get("id").asLong();
         return r;
+    }
+
+    @BeforeEach
+    void comptesActifs() {
+        when(comptes.estBloque(any())).thenReturn(Mono.just(false));
     }
 
     @AfterEach
@@ -95,6 +108,15 @@ class RouteApiTests {
         autre().get().uri("/api/routes/safe/all").exchange().expectStatus().isForbidden();
         as("admin", "ADMIN").get().uri("/api/routes/itineraries").exchange().expectStatus().isOk();
         moi().get().uri("/api/routes/itineraries/" + trajet).exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void unCompteBloqueEstRefuse() {
+        when(comptes.estBloque(argThat(j -> j != null && uid.equals(j.getSubject())))).thenReturn(Mono.just(true));
+        moi().get().uri("/api/routes/history").exchange().expectStatus().isForbidden().expectBody()
+                .jsonPath("$.message").isEqualTo("Votre compte est bloqué. Contactez un administrateur.");
+        moi().post().uri("/api/routes/search").bodyValue(TUNIS_MARSA).exchange().expectStatus().isForbidden();
+        autre().get().uri("/api/routes/history").exchange().expectStatus().isOk();
     }
 
     @Test

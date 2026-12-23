@@ -6,11 +6,13 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Sécurité de MS2, sur le même modèle que user-service.
  * Chaque requête doit porter un token JWT valide émis par Keycloak (realm "saferoute").
+ * Un compte bloqué est refusé par CompteBloqueFilter.
  * Le rôle ADMIN est vérifié dans IncidentController.
  */
 @Configuration
@@ -18,7 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, CompteClient comptes) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -29,7 +31,8 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/error").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+                .addFilterAfter(new CompteBloqueFilter(comptes), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 }
