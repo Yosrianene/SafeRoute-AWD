@@ -8,6 +8,7 @@ import com.saferoute.user_service.dto.RegisterRequest;
 import com.saferoute.user_service.dto.RoleRequest;
 import com.saferoute.user_service.dto.UpdateProfileRequest;
 import com.saferoute.user_service.dto.UserResponse;
+import com.saferoute.user_service.messaging.UserEventPublisher;
 import com.saferoute.user_service.model.EmergencyContact;
 import com.saferoute.user_service.model.Role;
 import com.saferoute.user_service.model.UserProfile;
@@ -48,11 +49,14 @@ public class UserController {
 
 	private final UserProfileRepository userRepository;
 	private final EmergencyContactRepository contactRepository;
+	private final UserEventPublisher eventPublisher;
 
-	// Injection par constructeur : Spring fournit les deux repositories
-	public UserController(UserProfileRepository userRepository, EmergencyContactRepository contactRepository) {
+	// Injection par constructeur : Spring fournit les deux repositories et le publisher RabbitMQ
+	public UserController(UserProfileRepository userRepository, EmergencyContactRepository contactRepository,
+			UserEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.contactRepository = contactRepository;
+		this.eventPublisher = eventPublisher;
 	}
 
 	// =====================  Inscription et administration  =====================
@@ -142,7 +146,9 @@ public class UserController {
 		}
 		UserProfile profile = findOr404(id);
 		profile.setStatus(UserStatus.BLOCKED);
-		return UserResponse.from(userRepository.save(profile));
+		UserProfile saved = userRepository.save(profile);
+		eventPublisher.publishUserBlocked(id);
+		return UserResponse.from(saved);
 	}
 
 	@Operation(summary = "Débloquer un utilisateur (ADMIN)", description = "Passe le statut à ACTIVE.")
