@@ -1,8 +1,9 @@
 package com.example.incident_service.controller;
 
+import com.example.incident_service.event.IncidentEventPublisher;
 import com.example.incident_service.model.*;
 import com.example.incident_service.repository.IncidentRepository;
-import jakarta.validation.Valid;
+import javax.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,8 +15,12 @@ import java.util.List;
 public class IncidentController {
 
     private final IncidentRepository repo;
+    private final IncidentEventPublisher publisher;
 
-    public IncidentController(IncidentRepository repo) { this.repo = repo; }
+    public IncidentController(IncidentRepository repo, IncidentEventPublisher publisher) {
+        this.repo = repo;
+        this.publisher = publisher;
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -39,7 +44,21 @@ public class IncidentController {
     @PutMapping("/{id}/validate")
     public ResponseEntity<Incident> validate(@PathVariable Long id) {
         return repo.findById(id).map(i -> {
+            boolean dejaValide = i.getStatus() == IncidentStatus.VALIDE;
             i.setStatus(IncidentStatus.VALIDE);
+            Incident saved = repo.save(i);
+            if (!dejaValide) {
+                publisher.incidentValidated(saved);   // un seul événement par incident
+            }
+            return ResponseEntity.ok(saved);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // TODO (séance Keycloak) : réserver à ADMIN
+    @PutMapping("/{id}/reject")
+    public ResponseEntity<Incident> reject(@PathVariable Long id) {
+        return repo.findById(id).map(i -> {
+            i.setStatus(IncidentStatus.REJETE);
             return ResponseEntity.ok(repo.save(i));
         }).orElse(ResponseEntity.notFound().build());
     }
@@ -56,12 +75,5 @@ public class IncidentController {
                                  @RequestParam double lng,
                                  @RequestParam double radius) {
         return repo.findNearby(lat, lng, radius);
-    }
-    @PutMapping("/{id}/reject")
-    public ResponseEntity<Incident> reject(@PathVariable Long id) {
-        return repo.findById(id).map(i -> {
-            i.setStatus(IncidentStatus.REJETE);
-            return ResponseEntity.ok(repo.save(i));
-        }).orElse(ResponseEntity.notFound().build());
     }
 }

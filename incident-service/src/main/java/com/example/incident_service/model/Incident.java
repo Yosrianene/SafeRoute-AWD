@@ -2,8 +2,8 @@ package com.example.incident_service.model;
 
 import com.example.incident_service.model.IncidentStatus;
 import com.example.incident_service.model.IncidentType;
-import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
+import javax.persistence.*;
+import javax.validation.constraints.NotNull;
 import lombok.Data;
 import java.time.LocalDateTime;
 
