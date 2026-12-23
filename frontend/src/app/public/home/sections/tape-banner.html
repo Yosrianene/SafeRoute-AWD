@@ -1,0 +1,38 @@
+<div class="tape">
+  <div class="row marq">
+    @for (copy of copies; track copy) {
+      @for (item of items; track item.label) {
+        <span class="item">
+          <span class="ic">
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#22D3EE"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path [attr.d]="item.icon" />
+            </svg>
+          </span>
+          {{ item.label }}
+        </span>
+        <span class="sep">
+          <svg width="34" height="34" viewBox="0 0 24 24">
+            <path d="M12 2l9 4v6c0 5.5-3.8 8.8-9 10-5.2-1.2-9-4.5-9-10V6z" fill="#04293A" />
+            <path
+              d="M8 12l3 3 5-6"
+              fill="none"
+              stroke="#22D3EE"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      }
+    }
+  </div>
+</div>

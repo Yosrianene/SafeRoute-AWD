@@ -1,0 +1,38 @@
+<footer id="contact" class="footer">
+  <div class="grid">
+    <div>
+      <p class="brand">SafeRoute</p>
+      <p class="about">
+        La mobilité urbaine guidée par la sécurité&nbsp;: comparer, signaler, alerter.
+      </p>
+    </div>
+
+    <nav class="col" aria-label="Découvrir">
+      <h2>Découvrir</h2>
+      @for (link of discover; track link.id) {
+        <a routerLink="/" [state]="{ section: link.id }" (click)="go(link.id)">{{ link.label }}</a>
+      }
+    </nav>
+
+    <nav class="col" aria-label="Compte">
+      <h2>Compte</h2>
+      @if (loggedIn) {
+        <a routerLink="/app/dashboard">Ouvrir mon espace</a>
+      } @else {
+        <button type="button" (click)="register()">Créer un compte</button>
+        <button type="button" (click)="login()">Se connecter</button>
+      }
+      <a routerLink="/" [state]="{ section: 'donnees' }" (click)="go('donnees')">Confidentialité</a>
+    </nav>
+
+    <div class="col">
+      <h2>Contact</h2>
+      <span>Projet académique · ESPRIT</span>
+      <!-- TODO : remplacer par l'email de contact du projet -->
+      <span>[Email de contact]</span>
+      <!-- TODO : remplacer par le lien du dépôt GitHub -->
+      <span>[Lien du dépôt GitHub]</span>
+    </div>
+  </div>
+  <p class="legal">© {{ year }} SafeRoute</p>
+</footer>

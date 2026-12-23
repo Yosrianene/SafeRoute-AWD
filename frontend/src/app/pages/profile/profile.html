@@ -1,0 +1,120 @@
+<div class="stack">
+  @if (loading()) {
+    <div class="card loading" role="status">Chargement de votre profil…</div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }}
+      @if (!profile()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="load()">Réessayer</button>
+      }
+    </div>
+  }
+
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  @if (profile(); as p) {
+    <div class="profile-layout">
+      <section class="card profile-summary">
+        <span class="avatar avatar-lg" aria-hidden="true">{{ avatar() }}</span>
+        <h2>{{ fullName() }}</h2>
+        <div class="badges">
+          <span class="badge badge-neutral">{{ roleLabel(p.role) }}</span>
+          <span
+            class="badge"
+            [class.badge-success]="p.status !== 'BLOCKED'"
+            [class.badge-danger]="p.status === 'BLOCKED'"
+          >
+            {{ statusLabel(p.status) }}
+          </span>
+        </div>
+        <dl class="details">
+          <div>
+            <dt>Email</dt>
+            <dd>{{ p.email || 'Non renseigné' }}</dd>
+          </div>
+          <div>
+            <dt>Ville</dt>
+            <dd>{{ p.city || 'Non renseignée' }}</dd>
+          </div>
+          <div>
+            <dt>Mode préféré</dt>
+            <dd>{{ modeLabel(p.preferredMode) }}</dd>
+          </div>
+          <div>
+            <dt>Éviter la nuit</dt>
+            <dd>{{ p.avoidNight ? 'Oui' : 'Non' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <form class="card" [formGroup]="form" (ngSubmit)="save()">
+        <h2 class="card-title">Modifier mes informations</h2>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="firstName">Prénom</label>
+            <input
+              id="firstName"
+              class="input"
+              formControlName="firstName"
+              autocomplete="given-name"
+            />
+          </div>
+          <div class="field">
+            <label for="lastName">Nom</label>
+            <input
+              id="lastName"
+              class="input"
+              formControlName="lastName"
+              autocomplete="family-name"
+            />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              class="input"
+              formControlName="email"
+              autocomplete="email"
+            />
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <span class="field-error">Cette adresse email n’est pas valide.</span>
+            }
+          </div>
+          <div class="field">
+            <label for="city">Ville</label>
+            <input id="city" class="input" formControlName="city" autocomplete="address-level2" />
+          </div>
+          <div class="field">
+            <label for="preferredMode">Mode préféré</label>
+            <select id="preferredMode" class="input" formControlName="preferredMode">
+              <option value="">Aucune préférence</option>
+              @for (mode of modes; track mode.value) {
+                <option [value]="mode.value">{{ mode.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox">
+          <input type="checkbox" formControlName="avoidNight" />
+          Éviter les trajets de nuit
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+          <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="cancel()">
+            Annuler
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</div>
