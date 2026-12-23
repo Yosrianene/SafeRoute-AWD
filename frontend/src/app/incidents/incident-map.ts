@@ -1,22 +1,48 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, effect, input, output, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  effect,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import * as L from 'leaflet';
-import { COULEURS_STATUT, Incident, infoType, libelleStatut } from './incident.model';
+import { Incident, STATUTS, graviteLabel, typeLabel } from './incident.model';
 
-export interface Position { lat: number; lng: number; }
+export interface Position {
+  lat: number;
+  lng: number;
+}
 
 function echapper(texte: string): string {
-  return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return texte
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 @Component({
   selector: 'app-incident-map',
   template: `<div #carte class="carte"></div>`,
-  styles: [`
-    :host { display: block; height: 100%; }
-    .carte { width: 100%; height: 100%; min-height: 320px; border-radius: 12px; }
-  `]
+  styles: [
+    `
+      :host {
+        display: block;
+        height: 100%;
+      }
+      .carte {
+        width: 100%;
+        height: 100%;
+        min-height: 320px;
+        border-radius: 12px;
+      }
+    `,
+  ],
 })
-export class IncidentMapComponent implements AfterViewInit, OnDestroy {
+export class IncidentMap implements AfterViewInit, OnDestroy {
   incidents = input<Incident[]>([]);
   /** Si true, un clic sur la carte choisit une position. */
   selectable = input(false);
@@ -33,18 +59,18 @@ export class IncidentMapComponent implements AfterViewInit, OnDestroy {
     effect(() => this.placerPin(this.picked()));
   }
 
-  ngAfterViewInit() {
+  ngAfterViewInit(): void {
     const depart = this.picked() ?? { lat: 36.8065, lng: 10.1815 }; // Tunis par défaut
     this.map = L.map(this.carteEl().nativeElement).setView([depart.lat, depart.lng], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
+      attribution: '&copy; OpenStreetMap',
     }).addTo(this.map);
     this.calque.addTo(this.map);
 
     if (this.selectable()) {
       this.map.on('click', (e: L.LeafletMouseEvent) =>
-        this.positionChoisie.emit({ lat: e.latlng.lat, lng: e.latlng.lng })
+        this.positionChoisie.emit({ lat: e.latlng.lat, lng: e.latlng.lng }),
       );
     }
     this.dessiner(this.incidents());
@@ -52,7 +78,7 @@ export class IncidentMapComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => this.map?.invalidateSize(), 0);
   }
 
-  ngOnDestroy() {
+  ngOnDestroy(): void {
     this.map?.remove();
   }
 
@@ -61,17 +87,17 @@ export class IncidentMapComponent implements AfterViewInit, OnDestroy {
     this.calque.clearLayers();
     const points: L.LatLngTuple[] = [];
     for (const i of liste) {
-      const statut = i.status ?? 'EN_ATTENTE';
+      const statut = STATUTS[i.status];
       const marqueur = L.circleMarker([i.latitude, i.longitude], {
         radius: 9,
         color: '#ffffff',
         weight: 2,
-        fillColor: COULEURS_STATUT[statut],
-        fillOpacity: 0.95
+        fillColor: statut.couleur,
+        fillOpacity: 0.95,
       });
       marqueur.bindPopup(
-        `<strong>${echapper(infoType(i.type).label)}</strong><br>${echapper(i.description ?? '')}` +
-        `<br><small>Gravité ${i.gravite} · ${libelleStatut(statut)}</small>`
+        `<strong>${echapper(typeLabel(i.type))}</strong><br>${echapper(i.description ?? '')}` +
+          `<br><small>Gravité : ${graviteLabel(i.gravite)} · ${statut.label}</small>`,
       );
       marqueur.addTo(this.calque);
       points.push([i.latitude, i.longitude]);
@@ -87,7 +113,11 @@ export class IncidentMapComponent implements AfterViewInit, OnDestroy {
     this.pin = undefined;
     if (p) {
       this.pin = L.circleMarker([p.lat, p.lng], {
-        radius: 11, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+        radius: 11,
+        color: '#ffffff',
+        weight: 3,
+        fillColor: '#101828',
+        fillOpacity: 1,
       }).addTo(this.map);
       this.map.panTo([p.lat, p.lng]);
     }

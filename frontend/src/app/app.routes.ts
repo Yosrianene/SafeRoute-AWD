@@ -38,6 +38,22 @@ export const routes: Routes = [
       { path: 'profile', component: Profile, title: 'Mon profil' },
       { path: 'contacts', component: Contacts, title: 'Mes contacts d’urgence' },
       { path: 'users', component: AdminUsers, title: 'Gestion des utilisateurs' },
+      // Incidents (MS2), chargés à la demande à cause de la carte Leaflet
+      {
+        path: 'incidents',
+        loadComponent: () => import('./pages/incidents/incidents').then((m) => m.Incidents),
+        title: 'Signalements',
+      },
+      {
+        path: 'signaler',
+        loadComponent: () => import('./pages/signaler/signaler').then((m) => m.Signaler),
+        title: 'Signaler un incident',
+      },
+      {
+        path: 'moderation',
+        loadComponent: () => import('./pages/moderation/moderation').then((m) => m.Moderation),
+        title: 'Modération des signalements',
+      },
       {
         path: 'soon',
         component: Placeholder,

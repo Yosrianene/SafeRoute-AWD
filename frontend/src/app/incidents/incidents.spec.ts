@@ -1,0 +1,72 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { keycloak } from '../keycloak';
+import { Moderation } from '../pages/moderation/moderation';
+import { Signaler } from '../pages/signaler/signaler';
+import { Incident } from './incident.model';
+
+const incident = (id: number, status: Incident['status']): Incident => ({
+  id,
+  status,
+  type: 'ACCIDENT',
+  description: `incident ${id}`,
+  latitude: 36.8,
+  longitude: 10.18,
+  gravite: 3,
+  date: '2026-12-23T10:00:00',
+  userId: 'u1',
+});
+
+describe('Pages incidents', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    keycloak.tokenParsed = undefined;
+    keycloak.subject = undefined;
+    http.verify();
+  });
+
+  it('refuse la modération sans le rôle ADMIN', () => {
+    const page = TestBed.createComponent(Moderation);
+    page.detectChanges();
+    expect(page.nativeElement.textContent).toContain('Accès réservé');
+    http.expectNone('/api/incidents');
+  });
+
+  it('valide un incident puis recharge la liste', () => {
+    keycloak.tokenParsed = { realm_access: { roles: ['ADMIN'] } };
+    const page = TestBed.createComponent(Moderation);
+    page.detectChanges();
+    http.expectOne('/api/incidents').flush([incident(1, 'EN_ATTENTE'), incident(2, 'REJETE')]);
+    page.detectChanges();
+    expect(page.nativeElement.textContent).toContain('À modérer (1)');
+
+    page.nativeElement.querySelector('.btn-primary').click();
+    http
+      .expectOne({ method: 'PUT', url: '/api/incidents/1/validate' })
+      .flush(incident(1, 'VALIDE'));
+    http.expectOne('/api/incidents').flush([incident(1, 'VALIDE'), incident(2, 'REJETE')]);
+    page.detectChanges();
+    expect(page.nativeElement.textContent).toContain('À modérer (0)');
+  });
+
+  it('signale au nom de l’utilisateur connecté', () => {
+    keycloak.subject = 'kc-42';
+    const page = TestBed.createComponent(Signaler);
+    page.componentInstance['description'] = '  Lampadaire éteint ';
+    page.componentInstance['envoyer']();
+    const req = http.expectOne({ method: 'POST', url: '/api/incidents' });
+    expect(req.request.body).toMatchObject({ userId: 'kc-42', description: 'Lampadaire éteint' });
+    req.flush(incident(3, 'EN_ATTENTE'));
+    http.expectOne('/api/incidents').flush([]);
+  });
+});

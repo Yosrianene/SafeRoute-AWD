@@ -30,7 +30,7 @@ function defaultMessage(status: number): string {
     case 502:
     case 503:
     case 504:
-      return 'service indisponible (vérifiez l’API Gateway et user-service).';
+      return 'service indisponible (vérifiez l’API Gateway et le microservice).';
     default:
       return 'réponse inattendue du serveur.';
   }

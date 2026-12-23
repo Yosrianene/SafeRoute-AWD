@@ -1,0 +1,128 @@
+<div class="stack">
+  @if (store.error() || error()) {
+    <div class="alert alert-error" role="alert">
+      {{ store.error() || error() }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="toutAfficher()">
+        Réessayer
+      </button>
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="filtres" role="group" aria-label="Filtrer par statut">
+      @for (f of filtres; track f.key) {
+        <button
+          type="button"
+          class="filtre"
+          [class.actif]="filtre() === f.key"
+          [attr.aria-pressed]="filtre() === f.key"
+          (click)="filtre.set(f.key)"
+        >
+          {{ f.label }} <strong>{{ compte(f.key) }}</strong>
+        </button>
+      }
+    </div>
+    <a class="btn btn-primary" routerLink="/app/signaler"><app-icon name="plus" /> Signaler</a>
+  </div>
+
+  <div class="card carte"><app-incident-map [incidents]="affiches()" /></div>
+
+  <form class="card recherche" #f="ngForm" (ngSubmit)="chercherProximite()">
+    <div class="field texte">
+      <label for="texte">Rechercher</label>
+      <input
+        id="texte"
+        name="texte"
+        type="search"
+        class="input"
+        placeholder="Type ou description"
+        [ngModel]="recherche()"
+        (ngModelChange)="recherche.set($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="lat">Latitude</label>
+      <input
+        id="lat"
+        name="lat"
+        type="number"
+        step="any"
+        class="input"
+        required
+        min="-90"
+        max="90"
+        [(ngModel)]="lat"
+      />
+    </div>
+    <div class="field">
+      <label for="lng">Longitude</label>
+      <input
+        id="lng"
+        name="lng"
+        type="number"
+        step="any"
+        class="input"
+        required
+        min="-180"
+        max="180"
+        [(ngModel)]="lng"
+      />
+    </div>
+    <div class="field">
+      <label for="rayon">Rayon (km)</label>
+      <input
+        id="rayon"
+        name="rayon"
+        type="number"
+        step="any"
+        class="input"
+        required
+        min="0"
+        [(ngModel)]="rayon"
+      />
+    </div>
+    <button type="submit" class="btn btn-outline" [disabled]="f.invalid">Autour de ce point</button>
+    @if (proximite()) {
+      <button type="button" class="btn btn-outline" (click)="toutAfficher()">Tout afficher</button>
+    }
+  </form>
+
+  <div class="card table-card">
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Description</th>
+            <th scope="col">Gravité</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of affiches(); track i.id) {
+            <tr>
+              <td>{{ typeLabel(i.type) }}</td>
+              <td>{{ i.description || '—' }}</td>
+              <td>
+                <span [class]="graviteBadge(i.gravite)">{{ graviteLabel(i.gravite) }}</span>
+              </td>
+              <td>
+                <span [class]="statuts[i.status].badge">{{ statuts[i.status].label }}</span>
+              </td>
+              <td>{{ i.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="muted">
+                {{
+                  store.loading() ? 'Chargement des signalements…' : 'Aucun incident ne correspond.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

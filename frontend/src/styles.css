@@ -1,3 +1,5 @@
+@import 'leaflet/dist/leaflet.css';
+
 /* ==========================================================================
    SafeRoute - styles globaux (variables, cartes, boutons, badges, sidebar...)
    Toutes les pages réutilisent ces classes.
@@ -20,6 +22,8 @@
   /* Badges et messages */
   --sr-success-bg: #dcfce7;
   --sr-success-text: #15803d;
+  --sr-warning-bg: #fef3c7;
+  --sr-warning-text: #92400e;
   --sr-danger-bg: #fee2e2;
   --sr-danger-text: #b91c1c;
 
@@ -414,6 +418,11 @@ a.card:hover {
 .badge-success {
   background: var(--sr-success-bg);
   color: var(--sr-success-text);
+}
+
+.badge-warning {
+  background: var(--sr-warning-bg);
+  color: var(--sr-warning-text);
 }
 
 .badge-danger {

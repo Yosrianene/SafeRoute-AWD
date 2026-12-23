@@ -1,0 +1,107 @@
+<div class="signaler">
+  <form class="card stack" #f="ngForm" (ngSubmit)="envoyer()">
+    <p class="muted">
+      Un administrateur valide chaque signalement avant qu’il compte dans les zones à risque.
+    </p>
+
+    <div class="types" role="group" aria-label="Type d’incident">
+      @for (t of types; track t.key) {
+        <button
+          type="button"
+          class="type"
+          [class.actif]="type() === t.key"
+          [attr.aria-pressed]="type() === t.key"
+          (click)="type.set(t.key)"
+        >
+          <span aria-hidden="true">{{ t.icone }}</span> {{ t.label }}
+        </button>
+      }
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea
+        id="description"
+        name="description"
+        class="input"
+        rows="3"
+        required
+        minlength="5"
+        maxlength="255"
+        placeholder="Ex. : lampadaire éteint depuis plusieurs jours"
+        [(ngModel)]="description"
+      ></textarea>
+    </div>
+
+    <div class="field">
+      <label for="gravite">Gravité : {{ graviteLabel(gravite) }} ({{ gravite }}/5)</label>
+      <input
+        id="gravite"
+        name="gravite"
+        type="range"
+        min="1"
+        max="5"
+        step="1"
+        [(ngModel)]="gravite"
+      />
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="latitude">Latitude</label>
+        <input
+          id="latitude"
+          name="latitude"
+          type="number"
+          step="any"
+          class="input"
+          required
+          min="-90"
+          max="90"
+          [ngModel]="position().lat"
+          (ngModelChange)="setPosition({ lat: $event })"
+        />
+      </div>
+      <div class="field">
+        <label for="longitude">Longitude</label>
+        <input
+          id="longitude"
+          name="longitude"
+          type="number"
+          step="any"
+          class="input"
+          required
+          min="-180"
+          max="180"
+          [ngModel]="position().lng"
+          (ngModelChange)="setPosition({ lng: $event })"
+        />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving()">
+        Envoyer
+      </button>
+      <button type="button" class="btn btn-outline" (click)="maPosition()">Ma position</button>
+    </div>
+
+    @if (success()) {
+      <div class="alert alert-success" role="status">
+        {{ success() }} <a routerLink="/app/incidents">Voir les signalements</a>
+      </div>
+    }
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+  </form>
+
+  <div class="card carte">
+    <p class="muted">Cliquez sur la carte pour placer l’incident.</p>
+    <app-incident-map
+      [selectable]="true"
+      [picked]="position()"
+      (positionChoisie)="position.set($event)"
+    />
+  </div>
+</div>

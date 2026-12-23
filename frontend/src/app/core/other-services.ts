@@ -12,7 +12,6 @@ export const OTHER_SERVICES: OtherService[] = [
   { slug: 'itineraires', label: 'Itinéraires', icon: 'map' },
   { slug: 'favoris', label: 'Favoris', icon: 'star' },
   { slug: 'historique', label: 'Historique', icon: 'clock' },
-  { slug: 'signalements', label: 'Signalements', icon: 'flag' },
   { slug: 'sos', label: 'SOS & Urgences', icon: 'alert' },
 ];
 

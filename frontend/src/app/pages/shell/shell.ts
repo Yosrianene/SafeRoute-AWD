@@ -37,10 +37,15 @@ export class Shell {
     { label: 'Tableau de bord', icon: 'dashboard', link: '/app/dashboard' },
     { label: 'Mon profil', icon: 'user', link: '/app/profile' },
     { label: 'Mes contacts d’urgence', icon: 'phone', link: '/app/contacts' },
+    { label: 'Signalements', icon: 'flag', link: '/app/incidents' },
+    { label: 'Signaler un incident', icon: 'plus', link: '/app/signaler' },
   ];
 
   protected readonly adminMenu: MenuItem[] = isAdmin()
-    ? [{ label: 'Gestion des utilisateurs', icon: 'users', link: '/app/users' }]
+    ? [
+        { label: 'Gestion des utilisateurs', icon: 'users', link: '/app/users' },
+        { label: 'Modération', icon: 'shield', link: '/app/moderation' },
+      ]
     : [];
 
   // Titre de la page = "title" de la route active (voir app.routes.ts)
