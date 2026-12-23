@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { keycloak } from '../keycloak';
+import { IncidentOverview } from '../pages/dashboard/incident-overview';
 import { Moderation } from '../pages/moderation/moderation';
 import { Signaler } from '../pages/signaler/signaler';
 import { Incident } from './incident.model';
@@ -57,6 +58,26 @@ describe('Pages incidents', () => {
     http.expectOne('/api/incidents').flush([incident(1, 'VALIDE'), incident(2, 'REJETE')]);
     page.detectChanges();
     expect(page.nativeElement.textContent).toContain('À modérer (0)');
+  });
+
+  it.each([
+    { roles: ['USER'], moderation: false },
+    { roles: ['USER', 'ADMIN'], moderation: true },
+  ])('affiche la vue d’ensemble pour $roles', ({ roles, moderation }) => {
+    keycloak.tokenParsed = { realm_access: { roles } };
+    const page = TestBed.createComponent(IncidentOverview);
+    page.detectChanges();
+    http
+      .expectOne('/api/incidents')
+      .flush([incident(1, 'EN_ATTENTE'), incident(2, 'VALIDE'), incident(3, 'VALIDE')]);
+    page.detectChanges();
+
+    const el: HTMLElement = page.nativeElement;
+    const nombres = [...el.querySelectorAll('.nombre')].map((n) => n.textContent?.trim());
+    expect(nombres).toEqual(['3', '1', '2', '0']);
+    expect(el.querySelectorAll('.recents li').length).toBe(3);
+    expect(el.querySelector('.types')?.textContent).toContain('100 %');
+    expect(el.textContent?.includes('Modérer')).toBe(moderation);
   });
 
   it('signale au nom de l’utilisateur connecté', () => {

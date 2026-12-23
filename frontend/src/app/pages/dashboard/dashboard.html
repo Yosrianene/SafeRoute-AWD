@@ -1,4 +1,12 @@
 <div class="stack">
+  <section class="welcome">
+    <h2>Bonjour {{ home()?.firstName || user }} !</h2>
+    <p>Voici un aperçu des incidents signalés sur SafeRoute.</p>
+  </section>
+
+  <!-- Hors du profil : reste visible même si user-service ne répond pas -->
+  <app-incident-overview />
+
   @if (loading()) {
     <div class="card loading" role="status">Chargement de votre tableau de bord…</div>
   }
@@ -11,11 +19,7 @@
   }
 
   @if (home(); as h) {
-    <section class="welcome">
-      <h2>Bonjour {{ h.firstName || user }} !</h2>
-      <p>Voici l’essentiel de votre compte SafeRoute.</p>
-    </section>
-
+    <h2 class="card-title">Mon compte</h2>
     <section class="card-grid">
       <article class="card info-card">
         <span class="icon-tile"><app-icon name="user" /></span>

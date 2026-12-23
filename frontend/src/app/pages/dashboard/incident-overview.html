@@ -1,0 +1,83 @@
+<div class="stack">
+  @if (store.error()) {
+    <div class="alert alert-error" role="alert">
+      {{ store.error() }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">Réessayer</button>
+    </div>
+  }
+
+  <section class="compteurs" aria-label="Compteurs des signalements">
+    @for (c of compteurs(); track c.label) {
+      <article class="card info-card">
+        <span class="icon-tile"><app-icon [name]="c.icon" /></span>
+        <div>
+          <p class="label">{{ c.label }}</p>
+          <p class="value nombre">{{ store.error() ? '—' : c.valeur }}</p>
+        </div>
+      </article>
+    }
+  </section>
+
+  <section class="card">
+    <div class="entete">
+      <h2 class="card-title">Carte des incidents</h2>
+      <div class="legende">
+        @for (s of [statuts.EN_ATTENTE, statuts.VALIDE, statuts.REJETE]; track s.label) {
+          <span><i [style.background]="s.couleur"></i>{{ s.label }}</span>
+        }
+      </div>
+    </div>
+    <div class="carte"><app-incident-map [incidents]="store.incidents()" /></div>
+  </section>
+
+  <div class="colonnes">
+    <section class="card">
+      <div class="entete">
+        <h2 class="card-title">Incidents récents</h2>
+        <a routerLink="/app/incidents">Voir tout</a>
+      </div>
+      <ul class="recents">
+        @for (i of recents(); track i.id) {
+          <li>
+            <div class="texte">
+              <strong>{{ typeLabel(i.type) }}</strong>
+              <span class="muted">{{ i.description || 'Sans description' }}</span>
+            </div>
+            <div class="fin">
+              <span [class]="statuts[i.status].badge">{{ statuts[i.status].label }}</span>
+              <span class="muted">{{ i.date | date: 'dd/MM HH:mm' }}</span>
+            </div>
+          </li>
+        } @empty {
+          <li class="muted">{{ store.loading() ? 'Chargement…' : 'Aucun signalement.' }}</li>
+        }
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="entete"><h2 class="card-title">Répartition par type</h2></div>
+      <ul class="types">
+        @for (t of parType(); track t.key) {
+          <li>
+            <div class="ligne">
+              <span>{{ t.icone }} {{ t.label }}</span>
+              <span>{{ t.nombre }} ({{ t.pourcent }} %)</span>
+            </div>
+            <div class="piste" aria-hidden="true">
+              <div class="barre" [style.width.%]="t.pourcent"></div>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-primary" routerLink="/app/signaler">Signaler un incident</a>
+    @if (admin) {
+      <a class="btn btn-outline" routerLink="/app/moderation"
+        >Modérer ({{ store.enAttente().length }} en attente)</a
+      >
+    }
+  </div>
+</div>

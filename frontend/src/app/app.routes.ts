@@ -3,7 +3,6 @@ import { authGuard } from './auth-guard';
 import { findOtherService } from './core/other-services';
 import { AdminUsers } from './pages/admin-users/admin-users';
 import { Contacts } from './pages/contacts/contacts';
-import { Dashboard } from './pages/dashboard/dashboard';
 import { Login } from './pages/login/login';
 import { Placeholder } from './pages/placeholder/placeholder';
 import { Profile } from './pages/profile/profile';
@@ -34,7 +33,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'dashboard', component: Dashboard, title: 'Tableau de bord' },
+      // Chargé à la demande à cause de la carte Leaflet
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
+        title: 'Tableau de bord',
+      },
       { path: 'profile', component: Profile, title: 'Mon profil' },
       { path: 'contacts', component: Contacts, title: 'Mes contacts d’urgence' },
       { path: 'users', component: AdminUsers, title: 'Gestion des utilisateurs' },

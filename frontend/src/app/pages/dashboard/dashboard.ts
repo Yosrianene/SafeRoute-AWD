@@ -6,10 +6,11 @@ import { HomeResponse } from '../../core/models';
 import { UserApi } from '../../core/user-api';
 import { isAdmin, username } from '../../keycloak';
 import { Icon } from '../../shared/icon';
+import { IncidentOverview } from './incident-overview';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, IncidentOverview],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {

@@ -1,0 +1,106 @@
+.compteurs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px;
+}
+
+.compteurs .nombre {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--sr-muted);
+  font-size: 14px;
+}
+
+.legende i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+/* isolation : les calques de Leaflet restent sous la barre du haut et le menu */
+.carte {
+  isolation: isolate;
+  height: 360px;
+}
+
+.colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 20px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recents li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sr-border);
+}
+
+.recents .texte,
+.recents .fin {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recents .texte {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recents .fin {
+  flex-shrink: 0;
+  align-items: flex-end;
+  font-size: 13px;
+}
+
+.types {
+  display: grid;
+  gap: 18px;
+}
+
+.ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.piste {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sr-bg);
+}
+
+.barre {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--sr-primary);
+}
+
+.form-actions {
+  margin-top: 0;
+}

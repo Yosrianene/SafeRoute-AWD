@@ -332,6 +332,7 @@ a.card:hover {
   border-radius: var(--sr-radius-sm);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
