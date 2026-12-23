@@ -1,0 +1,123 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: notification-service
+
+  main:
+    web-application-type: reactive   # Force WebFlux/Netty (pas Tomcat/Servlet)
+
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017/saferoute_notifications}
+      auto-index-creation: true
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    listener:
+      simple:
+        auto-startup: ${RABBIT_AUTO_STARTUP:true}
+        default-requeue-rejected: false
+        acknowledge-mode: auto
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:saferoute.noreply@gmail.com}
+    password: ${MAIL_PASSWORD:changeme}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+    default-encoding: UTF-8
+
+  webflux:
+    cors:
+      allowed-origins: "*"
+      allowed-methods: "GET,POST,PUT,DELETE,PATCH,OPTIONS"
+      allowed-headers: "*"
+
+  # ─── Sécurité Keycloak (OAuth2 Resource Server) ──────────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Realm SafeRoute dans Keycloak (port 8080 par défaut)
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/saferoute}
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8080/realms/saferoute/protocol/openid-connect/certs}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+    status-page-url-path: /actuator/info
+    health-check-url-path: /actuator/health
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+  group-configs:
+    - group: notification-service
+      paths-to-match: /notifications/**,/subscriptions/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,loggers
+      cors:
+        allowed-origins: "*"
+        allowed-methods: "GET,POST,OPTIONS"
+        allowed-headers: "*"
+  endpoint:
+    health:
+      show-details: always
+  health:
+    mail:
+      enabled: false     # ← désactive le health check SMTP (certificat SSL invalide en dev)
+    rabbit:
+      enabled: false     # ← désactive le health check RabbitMQ (pas installé en dev)
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: notification-service
+    version: 1.0.0
+    description: Microservice de gestion des notifications SafeRoute
+    team: SafeRoute
+
+notification:
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:noreply@saferoute.com}
+    subject-prefix: "[SafeRoute]"
+  rabbitmq:
+    exchange: ${RABBIT_EXCHANGE:saferoute.incidents.exchange}
+    queue: ${RABBIT_QUEUE:notification.incident.validated.queue}
+    routing-key: ${RABBIT_ROUTING_KEY:incident.validated}
+    dlx-exchange: ${RABBIT_DLX_EXCHANGE:saferoute.incidents.dlx}
+    dlq: ${RABBIT_DLQ:notification.incident.validated.dlq}
+
+logging:
+  level:
+    com.saferoute: DEBUG
+    org.springframework.data.mongodb: INFO
