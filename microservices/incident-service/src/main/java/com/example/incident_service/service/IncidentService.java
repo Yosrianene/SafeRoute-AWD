@@ -29,14 +29,14 @@ public class IncidentService {
         this.json = json;
     }
 
-    public Incident creer(IncidentRequest r) {
+    public Incident creer(IncidentRequest r, String userId) {
         Incident i = new Incident();   // statut EN_ATTENTE et date du jour par défaut
         i.setType(r.type());
         i.setDescription(r.description());
         i.setLatitude(r.latitude());
         i.setLongitude(r.longitude());
         i.setGravite(r.gravite());
-        i.setUserId(r.userId());
+        i.setUserId(userId);
         return repo.save(i);
     }
 

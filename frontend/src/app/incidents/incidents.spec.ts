@@ -32,7 +32,6 @@ describe('Pages incidents', () => {
 
   afterEach(() => {
     keycloak.tokenParsed = undefined;
-    keycloak.subject = undefined;
     http.verify();
   });
 
@@ -80,13 +79,13 @@ describe('Pages incidents', () => {
     expect(el.textContent?.includes('Modérer')).toBe(moderation);
   });
 
-  it('signale au nom de l’utilisateur connecté', () => {
-    keycloak.subject = 'kc-42';
+  it('signale sans envoyer d’identifiant : MS2 le lit dans le token', () => {
     const page = TestBed.createComponent(Signaler);
     page.componentInstance['description'] = '  Lampadaire éteint ';
     page.componentInstance['envoyer']();
     const req = http.expectOne({ method: 'POST', url: '/api/incidents' });
-    expect(req.request.body).toMatchObject({ userId: 'kc-42', description: 'Lampadaire éteint' });
+    expect(req.request.body).toMatchObject({ description: 'Lampadaire éteint' });
+    expect(req.request.body).not.toHaveProperty('userId');
     req.flush(incident(3, 'EN_ATTENTE'));
     http.expectOne('/api/incidents').flush([]);
   });

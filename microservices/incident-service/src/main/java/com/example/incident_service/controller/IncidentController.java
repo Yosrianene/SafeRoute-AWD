@@ -7,8 +7,13 @@ import com.example.incident_service.service.IncidentService;
 import javax.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/incidents")
@@ -20,10 +25,11 @@ public class IncidentController {
         this.service = service;
     }
 
+    /** L'auteur est l'utilisateur connecté (sujet du token), jamais une valeur envoyée par le client. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Incident create(@Valid @RequestBody IncidentRequest request) {
-        return service.creer(request);
+    public Incident create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody IncidentRequest request) {
+        return service.creer(request, jwt.getSubject());
     }
 
     @GetMapping
@@ -34,21 +40,24 @@ public class IncidentController {
         return ResponseEntity.of(service.trouver(id));
     }
 
-    // TODO (séance Keycloak) : réserver à ADMIN
+    /** Réservé à ADMIN. */
     @PutMapping("/{id}/validate")
-    public ResponseEntity<Incident> validate(@PathVariable Long id) {
+    public ResponseEntity<Incident> validate(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        exigerAdmin(jwt);
         return ResponseEntity.of(service.valider(id));
     }
 
-    // TODO (séance Keycloak) : réserver à ADMIN
+    /** Réservé à ADMIN. */
     @PutMapping("/{id}/reject")
-    public ResponseEntity<Incident> reject(@PathVariable Long id) {
+    public ResponseEntity<Incident> reject(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        exigerAdmin(jwt);
         return ResponseEntity.of(service.rejeter(id));
     }
 
-    // TODO (séance Keycloak) : réserver à ADMIN
+    /** Réservé à ADMIN. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        exigerAdmin(jwt);
         return service.supprimer(id)
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
@@ -61,5 +70,14 @@ public class IncidentController {
                                  @RequestParam double radius,
                                  @RequestParam(defaultValue = "VALIDE") List<IncidentStatus> status) {
         return service.aProximite(lat, lng, radius, status);
+    }
+
+    /** 403 si le token n'a pas le rôle ADMIN (claim realm_access.roles de Keycloak). */
+    private static void exigerAdmin(Jwt jwt) {
+        Map<String, Object> acces = jwt.getClaimAsMap("realm_access");
+        Object roles = acces == null ? null : acces.get("roles");
+        if (!(roles instanceof Collection<?> liste) || !liste.contains("ADMIN")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Action réservée aux administrateurs");
+        }
     }
 }

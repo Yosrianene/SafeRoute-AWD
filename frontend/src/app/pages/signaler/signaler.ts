@@ -5,7 +5,6 @@ import { httpErrorMessage } from '../../core/http-error';
 import { IncidentMap, Position } from '../../incidents/incident-map';
 import { IncidentType, TYPES_INCIDENT, graviteLabel } from '../../incidents/incident.model';
 import { IncidentStore } from '../../incidents/incident.store';
-import { keycloak } from '../../keycloak';
 
 @Component({
   selector: 'app-signaler',
@@ -57,7 +56,6 @@ export class Signaler {
         latitude: lat,
         longitude: lng,
         gravite: this.gravite,
-        userId: keycloak.subject ?? null,
       })
       .subscribe({
         next: () => {

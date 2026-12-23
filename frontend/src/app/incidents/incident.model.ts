@@ -21,7 +21,6 @@ export interface IncidentRequest {
   latitude: number;
   longitude: number;
   gravite: number;
-  userId: string | null;
 }
 
 export const TYPES_INCIDENT: { key: IncidentType; label: string; icone: string }[] = [
