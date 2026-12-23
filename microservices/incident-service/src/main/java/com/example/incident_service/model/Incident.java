@@ -29,4 +29,7 @@ public class Incident {
     private LocalDateTime date = LocalDateTime.now();
 
     private String userId;
+
+    /** Copie de status dans le JSON : feedback-service lit le champ "statut". */
+    public IncidentStatus getStatut() { return status; }
 }

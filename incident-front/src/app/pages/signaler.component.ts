@@ -27,7 +27,7 @@ const UTILISATEUR_COURANT = 'user-mahdi';
         </div>
 
         <label>Description
-          <textarea name="description" rows="3" required minlength="5"
+          <textarea name="description" rows="3" required minlength="5" maxlength="255"
                     placeholder="Ex. : lampadaire éteint depuis plusieurs jours sur l'avenue…"
                     [(ngModel)]="model.description"></textarea>
         </label>
@@ -38,11 +38,11 @@ const UTILISATEUR_COURANT = 'user-mahdi';
 
         <div class="row">
           <label>Latitude
-            <input type="number" step="any" name="latitude" required
+            <input type="number" step="any" name="latitude" required min="-90" max="90"
                    [ngModel]="position().lat" (ngModelChange)="majLat($event)">
           </label>
           <label>Longitude
-            <input type="number" step="any" name="longitude" required
+            <input type="number" step="any" name="longitude" required min="-180" max="180"
                    [ngModel]="position().lng" (ngModelChange)="majLng($event)">
           </label>
           <button type="button" class="btn btn-outline" (click)="maPosition()">Ma position</button>

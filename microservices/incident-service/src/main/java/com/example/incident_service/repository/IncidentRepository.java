@@ -10,11 +10,13 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
     @Query(value = """
         SELECT * FROM incident
-        WHERE (6371 * acos(LEAST(1.0,
+        WHERE status IN (:statuts)
+          AND (6371 * acos(LEAST(1.0,
               cos(radians(:lat)) * cos(radians(latitude)) * cos(radians(longitude) - radians(:lng))
             + sin(radians(:lat)) * sin(radians(latitude))))) <= :radius
         """, nativeQuery = true)
     List<Incident> findNearby(@Param("lat") double lat,
                               @Param("lng") double lng,
-                              @Param("radius") double radiusKm);
+                              @Param("radius") double radiusKm,
+                              @Param("statuts") List<String> statuts);
 }

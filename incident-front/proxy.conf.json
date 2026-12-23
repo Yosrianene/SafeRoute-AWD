@@ -1,7 +1,8 @@
 {
-  "/incident-service": {
-    "target": "http://localhost:8090",
+  "/api/incidents": {
+    "target": "http://localhost:8888",
     "secure": false,
     "changeOrigin": true
+    
   }
 }

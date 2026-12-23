@@ -6,8 +6,8 @@ import { Incident } from './incident.model';
 @Injectable({ providedIn: 'root' })
 export class IncidentService {
   private http = inject(HttpClient);
-  // Via le proxy Angular -> API Gateway -> incident-service (découverte Eureka)
-  private baseUrl = '/incident-service/incidents';
+  // Via le proxy Angular (proxy.conf.json) -> API Gateway -> incident-service
+  private baseUrl = '/api/incidents';
 
   getAll(): Observable<Incident[]> {
     return this.http.get<Incident[]>(this.baseUrl);
@@ -25,7 +25,6 @@ export class IncidentService {
     return this.http.put<Incident>(`${this.baseUrl}/${id}/validate`, {});
   }
 
-  // Nécessite l'endpoint PUT /incidents/{id}/reject côté Spring (voir le guide)
   reject(id: number): Observable<Incident> {
     return this.http.put<Incident>(`${this.baseUrl}/${id}/reject`, {});
   }
@@ -35,7 +34,9 @@ export class IncidentService {
   }
 
   nearby(lat: number, lng: number, radius: number): Observable<Incident[]> {
-    const params = new HttpParams().set('lat', lat).set('lng', lng).set('radius', radius);
+    const params = new HttpParams().set('lat', lat).set('lng', lng).set('radius', radius)
+      // Par défaut, le service ne renvoie que les incidents validés
+      .set('status', 'EN_ATTENTE,VALIDE,REJETE');
     return this.http.get<Incident[]>(`${this.baseUrl}/nearby`, { params });
   }
 }
