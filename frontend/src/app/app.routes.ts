@@ -58,6 +58,22 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/moderation/moderation').then((m) => m.Moderation),
         title: 'Modération des signalements',
       },
+      // Itinéraires (MS3)
+      {
+        path: 'itineraires',
+        loadComponent: () => import('./pages/itineraires/itineraires').then((m) => m.Itineraires),
+        title: 'Itinéraires',
+      },
+      {
+        path: 'favoris',
+        loadComponent: () => import('./pages/favoris/favoris').then((m) => m.Favoris),
+        title: 'Mes favoris',
+      },
+      {
+        path: 'historique',
+        loadComponent: () => import('./pages/historique/historique').then((m) => m.Historique),
+        title: 'Historique des trajets',
+      },
       {
         path: 'soon',
         component: Placeholder,

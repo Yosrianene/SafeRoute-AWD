@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * Request body of {@code POST /api/routes/search} (departure → arrival).
- * The user is identified by the {@code X-User-Id} header, not by the body.
+ * L'utilisateur est lu dans le token Keycloak, pas dans le corps.
  */
 @Data
 @Builder

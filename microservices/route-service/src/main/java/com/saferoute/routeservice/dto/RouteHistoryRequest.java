@@ -17,9 +17,6 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class RouteHistoryRequest {
 
-    @NotNull(message = "userId is required")
-    private Long userId;
-
     @NotNull(message = "itineraryId is required")
     private Long itineraryId;
 

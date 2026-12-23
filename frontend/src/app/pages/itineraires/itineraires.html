@@ -1,0 +1,156 @@
+<div class="stack">
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }}
+      @if (!itineraires()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="error.set(''); load()">
+          Réessayer
+        </button>
+      }
+    </div>
+  }
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  <div class="recherche">
+    <form class="card stack" (ngSubmit)="chercher()">
+      <p class="muted">Choisissez deux lieux dans la liste, ou cliquez sur la carte.</p>
+      <datalist id="lieux">
+        @for (l of lieux; track l.nom) {
+          <option [value]="l.nom"></option>
+        }
+      </datalist>
+      <div class="field">
+        <label for="depart">Départ</label>
+        <input
+          id="depart"
+          name="depart"
+          class="input"
+          list="lieux"
+          autocomplete="off"
+          placeholder="Ex. : La Marsa"
+          [ngModel]="departNom()"
+          (ngModelChange)="saisir('depart', $event)"
+        />
+        @if (departNom() && !depart()) {
+          <p class="field-error">Choisissez un lieu de la liste ou un point sur la carte.</p>
+        }
+      </div>
+      <div class="field">
+        <label for="arrivee">Arrivée</label>
+        <input
+          id="arrivee"
+          name="arrivee"
+          class="input"
+          list="lieux"
+          autocomplete="off"
+          placeholder="Ex. : Bab Saadoun"
+          [ngModel]="arriveeNom()"
+          (ngModelChange)="saisir('arrivee', $event)"
+        />
+        @if (arriveeNom() && !arrivee()) {
+          <p class="field-error">Choisissez un lieu de la liste ou un point sur la carte.</p>
+        }
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="!pret() || busy()">
+          Chercher le trajet le plus sûr
+        </button>
+        <button type="button" class="btn btn-outline" (click)="effacer()">Effacer</button>
+      </div>
+
+      @for (o of options(); track o.label) {
+        <div class="option" [class.actif]="o.recommended">
+          <div>
+            <strong>{{ o.label }}</strong>
+            @if (o.recommended) {
+              <span class="badge badge-success">Recommandé</span>
+            }
+            <p class="muted">
+              {{ o.distanceKm | number: '1.0-1' }} km · {{ o.durationMinutes }} min
+            </p>
+          </div>
+          <span [class]="risques[o.riskLevel].badge">
+            {{ risques[o.riskLevel].label }} · {{ o.safetyScore }}/100
+          </span>
+        </div>
+      }
+      @if (options().length) {
+        <p class="muted">Distances à vol d’oiseau. Score de sécurité simulé pour le moment.</p>
+      }
+    </form>
+
+    <div class="card carte">
+      <app-route-map
+        [depart]="depart()"
+        [arrivee]="arrivee()"
+        (pointChoisi)="choisirSurCarte($event)"
+      />
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="card-title">Mes itinéraires</h2>
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Trajet</th>
+            <th scope="col">Distance</th>
+            <th scope="col">Durée</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of itineraires(); track i.id) {
+            <tr>
+              <td>{{ i.name }}</td>
+              <td>{{ i.distance | number: '1.0-1' }} km</td>
+              <td>{{ i.duration }} min</td>
+              <td>
+                <div class="actions">
+                  <button type="button" class="btn btn-outline btn-sm" (click)="voir(i)">
+                    Voir
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    [disabled]="busy()"
+                    (click)="trajetEffectue(i)"
+                  >
+                    Trajet effectué
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icon"
+                    [attr.aria-label]="'Ajouter ' + i.name + ' aux favoris'"
+                    [disabled]="busy()"
+                    (click)="ajouterFavori(i)"
+                  >
+                    <app-icon name="star" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icon btn-icon-danger"
+                    [attr.aria-label]="'Supprimer ' + i.name"
+                    [disabled]="busy()"
+                    (click)="supprimer(i)"
+                  >
+                    <app-icon name="trash" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="muted">
+                {{ itineraires() ? 'Aucun itinéraire enregistré.' : error() ? '—' : 'Chargement…' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

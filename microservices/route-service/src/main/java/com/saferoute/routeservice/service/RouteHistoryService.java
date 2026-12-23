@@ -1,5 +1,6 @@
 package com.saferoute.routeservice.service;
 
+import com.saferoute.routeservice.util.CurrentUser;
 import com.saferoute.routeservice.dto.RouteHistoryRequest;
 import com.saferoute.routeservice.dto.RouteHistoryResponse;
 import com.saferoute.routeservice.dto.RouteStatsResponse;
@@ -30,19 +31,19 @@ public class RouteHistoryService {
 
     private final RouteHistoryRepository routeHistoryRepository;
     private final ItineraryRepository itineraryRepository;
+    private final ItineraryService itineraryService;
 
     // ── Record a new history entry ────────────────────────────────────────────
-    public Mono<RouteHistoryResponse> record(RouteHistoryRequest request) {
+    public Mono<RouteHistoryResponse> record(RouteHistoryRequest request, CurrentUser user) {
         // Verify itinerary exists
-        return itineraryRepository.findById(request.getItineraryId())
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", request.getItineraryId())))
+        return itineraryService.findOwned(request.getItineraryId(), user)
                 .flatMap(itinerary -> {
                     LocalDateTime traveledAt = request.getTraveledAt() != null
                             ? request.getTraveledAt()
                             : LocalDateTime.now();
 
                     RouteHistory entity = RouteHistory.builder()
-                            .userId(request.getUserId())
+                            .userId(user.id())
                             .itineraryId(request.getItineraryId())
                             .traveledAt(traveledAt)
                             .durationMinutes(request.getDurationMinutes() != null
@@ -57,38 +58,37 @@ public class RouteHistoryService {
     }
 
     // ── Get history by user ───────────────────────────────────────────────────
-    public Flux<RouteHistoryResponse> findByUserId(Long userId) {
+    public Flux<RouteHistoryResponse> findByUserId(String userId) {
         return routeHistoryRepository.findByUserIdOrderByTraveledAtDesc(userId).map(this::toResponse);
     }
 
     // ── Get a single history entry ────────────────────────────────────────────
-    public Mono<RouteHistoryResponse> findById(Long id) {
-        return routeHistoryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("RouteHistory", id)))
+    public Mono<RouteHistoryResponse> findById(Long id, CurrentUser user) {
+        return findOwned(id, user)
                 .map(this::toResponse);
     }
 
     // ── Get history by itinerary ──────────────────────────────────────────────
-    public Flux<RouteHistoryResponse> findByItineraryId(Long itineraryId) {
-        return routeHistoryRepository.findByItineraryId(itineraryId).map(this::toResponse);
+    public Flux<RouteHistoryResponse> findByItineraryId(Long itineraryId, CurrentUser user) {
+        return itineraryService.findOwned(itineraryId, user)
+                .flatMapMany(it -> routeHistoryRepository.findByItineraryId(itineraryId)).map(this::toResponse);
     }
 
     // ── Delete a history entry ────────────────────────────────────────────────
-    public Mono<Void> delete(Long id) {
-        return routeHistoryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("RouteHistory", id)))
+    public Mono<Void> delete(Long id, CurrentUser user) {
+        return findOwned(id, user)
                 .flatMap(routeHistoryRepository::delete)
                 .doOnSuccess(v -> log.info("Deleted history id={}", id));
     }
 
     // ── Clear all history for a user ──────────────────────────────────────────
-    public Mono<Void> clearByUserId(Long userId) {
+    public Mono<Void> clearByUserId(String userId) {
         return routeHistoryRepository.deleteByUserId(userId)
                 .doOnSuccess(v -> log.info("Cleared all route history for userId={}", userId));
     }
 
     // ── Aggregated statistics for a user ──────────────────────────────────────
-    public Mono<RouteStatsResponse> getUserStats(Long userId) {
+    public Mono<RouteStatsResponse> getUserStats(String userId) {
         Mono<Map<Long, Itinerary>> itinerariesMapMono = itineraryRepository.findByUserId(userId)
                 .collectMap(Itinerary::getId, it -> it);
 
@@ -137,7 +137,7 @@ public class RouteHistoryService {
     }
 
     // ── Export user history as CSV ────────────────────────────────────────────
-    public Mono<String> exportCsvByUserId(Long userId) {
+    public Mono<String> exportCsvByUserId(String userId) {
         return routeHistoryRepository.findByUserIdOrderByTraveledAtDesc(userId)
                 .collectList()
                 .map(list -> {
@@ -151,6 +151,12 @@ public class RouteHistoryService {
                     }
                     return sb.toString();
                 });
+    }
+
+    private Mono<RouteHistory> findOwned(Long id, CurrentUser user) {
+        return routeHistoryRepository.findById(id)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("RouteHistory", id)))
+                .doOnNext(h -> user.checkAccess(h.getUserId()));
     }
 
     // ── Mapping ───────────────────────────────────────────────────────────────

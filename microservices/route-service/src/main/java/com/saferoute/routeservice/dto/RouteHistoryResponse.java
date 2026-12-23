@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class RouteHistoryResponse {
 
     private Long id;
-    private Long userId;
+    private String userId;
     private Long itineraryId;
     private LocalDateTime traveledAt;
     private Integer durationMinutes;

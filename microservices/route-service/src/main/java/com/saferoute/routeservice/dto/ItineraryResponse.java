@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class ItineraryResponse {
 
     private Long id;
-    private Long userId;
+    private String userId;
     private String name;
     private String startLocation;
     private String endLocation;

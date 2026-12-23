@@ -1,5 +1,8 @@
 package com.saferoute.routeservice.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import com.saferoute.routeservice.util.CurrentUser;
 import com.saferoute.routeservice.dto.FavoriteRequest;
 import com.saferoute.routeservice.dto.FavoriteResponse;
 import com.saferoute.routeservice.service.FavoriteService;
@@ -27,48 +30,51 @@ public class FavoriteController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Add an itinerary to favorites")
-    public Mono<FavoriteResponse> addFavorite(@Valid @RequestBody FavoriteRequest request) {
-        return favoriteService.addFavorite(request);
+    public Mono<FavoriteResponse> addFavorite(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FavoriteRequest request) {
+        return favoriteService.addFavorite(request, CurrentUser.from(jwt));
     }
 
     @GetMapping("/user/{userId}")
     @Operation(summary = "Get all favorites for a user")
-    public Flux<FavoriteResponse> findByUserId(@PathVariable Long userId) {
+    public Flux<FavoriteResponse> findByUserId(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return favoriteService.findByUserId(userId);
     }
 
     @GetMapping("/user/{userId}/search")
     @Operation(summary = "Search favorites by name for a user")
-    public Flux<FavoriteResponse> searchByUserId(@PathVariable Long userId,
+    public Flux<FavoriteResponse> searchByUserId(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId,
                                                  @RequestParam(defaultValue = "") String q) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return favoriteService.searchByUserId(userId, q);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Rename a favorite itinerary")
-    public Mono<FavoriteResponse> rename(@PathVariable Long id,
+    public Mono<FavoriteResponse> rename(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
                                          @RequestBody java.util.Map<String, String> body) {
-        return favoriteService.renameFavorite(id, body.get("name"));
+        return favoriteService.renameFavorite(id, body.get("name"), CurrentUser.from(jwt));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get a favorite by ID")
-    public Mono<FavoriteResponse> findById(@PathVariable Long id) {
-        return favoriteService.findById(id);
+    public Mono<FavoriteResponse> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return favoriteService.findById(id, CurrentUser.from(jwt));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove a favorite by ID")
-    public Mono<Void> removeFavorite(@PathVariable Long id) {
-        return favoriteService.removeFavorite(id);
+    public Mono<Void> removeFavorite(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return favoriteService.removeFavorite(id, CurrentUser.from(jwt));
     }
 
     @DeleteMapping("/user/{userId}/itinerary/{itineraryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove a favorite by user ID and itinerary ID")
-    public Mono<Void> removeFavoriteByUserAndItinerary(@PathVariable Long userId,
+    public Mono<Void> removeFavoriteByUserAndItinerary(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId,
                                                         @PathVariable Long itineraryId) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return favoriteService.removeFavoriteByUserAndItinerary(userId, itineraryId);
     }
 }

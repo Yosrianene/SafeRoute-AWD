@@ -16,9 +16,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ItineraryRequest {
 
-    @NotNull(message = "userId is required")
-    private Long userId;
-
     @NotBlank(message = "name is required")
     private String name;
 

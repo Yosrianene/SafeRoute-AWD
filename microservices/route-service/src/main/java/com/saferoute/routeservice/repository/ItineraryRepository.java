@@ -14,5 +14,5 @@ public interface ItineraryRepository extends ReactiveCrudRepository<Itinerary, L
     /**
      * Find all itineraries belonging to the given user.
      */
-    Flux<Itinerary> findByUserId(Long userId);
+    Flux<Itinerary> findByUserId(String userId);
 }

@@ -1,28 +1,31 @@
 package com.saferoute.routeservice.util;
 
-/**
- * Resolves the identifier of the calling user.
- * <p>Accepts the {@value #HEADER} request header or a {@code userId} query parameter.
- */
-public final class CurrentUser {
+import java.util.Collection;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 
-    public static final String HEADER = "X-User-Id";
+/** Utilisateur connecté, lu dans le token Keycloak : id = sujet du token (keycloakId). */
+public record CurrentUser(String id, boolean admin) {
 
-    private CurrentUser() {
+    public static CurrentUser from(Jwt jwt) {
+        Map<String, Object> access = jwt.getClaimAsMap("realm_access");
+        Object roles = access == null ? null : access.get("roles");
+        boolean admin = roles instanceof Collection<?> list && list.contains("ADMIN");
+        return new CurrentUser(jwt.getSubject(), admin);
     }
 
-    public static Long resolve(String headerValue, Long fallbackParam) {
-        if (headerValue != null && !headerValue.isBlank()) {
-            try {
-                return Long.valueOf(headerValue.trim());
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Header " + HEADER + " must be a number");
-            }
+    /** 403 si la donnée appartient à quelqu'un d'autre (un ADMIN a accès à tout). */
+    public void checkAccess(String ownerId) {
+        if (!admin && !id.equals(ownerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette donnée appartient à un autre utilisateur");
         }
-        if (fallbackParam != null) {
-            return fallbackParam;
+    }
+
+    public void requireAdmin() {
+        if (!admin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Action réservée aux administrateurs");
         }
-        throw new IllegalArgumentException(
-                "User not identified: send the " + HEADER + " header (or a userId parameter)");
     }
 }

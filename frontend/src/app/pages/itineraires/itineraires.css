@@ -1,0 +1,28 @@
+.recherche {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 20px;
+}
+
+/* isolation : les calques de Leaflet restent sous la barre du haut et le menu */
+.carte {
+  isolation: isolate;
+  min-height: 420px;
+  padding: 12px;
+}
+
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius-sm);
+}
+
+.option.actif {
+  border-color: var(--sr-primary);
+  background: var(--sr-primary-light);
+}

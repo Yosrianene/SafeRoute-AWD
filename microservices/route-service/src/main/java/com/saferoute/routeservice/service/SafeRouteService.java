@@ -1,5 +1,6 @@
 package com.saferoute.routeservice.service;
 
+import com.saferoute.routeservice.util.CurrentUser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -7,7 +8,6 @@ import com.saferoute.routeservice.dto.SafeRouteResponse;
 import com.saferoute.routeservice.entity.RiskLevel;
 import com.saferoute.routeservice.entity.SafeRoute;
 import com.saferoute.routeservice.exception.ResourceNotFoundException;
-import com.saferoute.routeservice.repository.ItineraryRepository;
 import com.saferoute.routeservice.repository.SafeRouteRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,14 +33,13 @@ import java.util.List;
 public class SafeRouteService {
 
     private final SafeRouteRepository safeRouteRepository;
-    private final ItineraryRepository itineraryRepository;
+    private final ItineraryService itineraryService;
     private final ObjectMapper objectMapper;
     private final RouteSearchService routeSearchService;
 
     // ── Analyse / create or refresh a safe-route record ───────────────────────
-    public Mono<SafeRouteResponse> analyse(Long itineraryId) {
-        return itineraryRepository.findById(itineraryId)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", itineraryId)))
+    public Mono<SafeRouteResponse> analyse(Long itineraryId, CurrentUser user) {
+        return itineraryService.findOwned(itineraryId, user)
                 .flatMap(itinerary -> {
                     double distance = itinerary.getDistance() != null ? itinerary.getDistance() : 0;
 
@@ -70,8 +69,9 @@ public class SafeRouteService {
     }
 
     // ── Get existing analysis ─────────────────────────────────────────────────
-    public Mono<SafeRouteResponse> findByItineraryId(Long itineraryId) {
-        return safeRouteRepository.findByItineraryId(itineraryId)
+    public Mono<SafeRouteResponse> findByItineraryId(Long itineraryId, CurrentUser user) {
+        return itineraryService.findOwned(itineraryId, user)
+                .flatMap(it -> safeRouteRepository.findByItineraryId(itineraryId))
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException(
                         "SafeRoute analysis not found for itineraryId=" + itineraryId
                         + ". Please call POST /api/routes/safe/analyse/" + itineraryId + " first.")))
@@ -79,9 +79,10 @@ public class SafeRouteService {
     }
 
     // ── Get by ID ─────────────────────────────────────────────────────────────
-    public Mono<SafeRouteResponse> findById(Long id) {
+    public Mono<SafeRouteResponse> findById(Long id, CurrentUser user) {
         return safeRouteRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("SafeRoute", id)))
+                .flatMap(sr -> itineraryService.findOwned(sr.getItineraryId(), user).thenReturn(sr))
                 .map(this::toResponse);
     }
 
@@ -91,8 +92,9 @@ public class SafeRouteService {
     }
 
     // ── Delete ────────────────────────────────────────────────────────────────
-    public Mono<Void> deleteByItineraryId(Long itineraryId) {
-        return safeRouteRepository.deleteByItineraryId(itineraryId)
+    public Mono<Void> deleteByItineraryId(Long itineraryId, CurrentUser user) {
+        return itineraryService.findOwned(itineraryId, user)
+                .flatMap(it -> safeRouteRepository.deleteByItineraryId(itineraryId))
                 .doOnSuccess(v -> log.info("Deleted SafeRoute for itineraryId={}", itineraryId));
     }
 

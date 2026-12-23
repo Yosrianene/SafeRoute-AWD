@@ -24,7 +24,7 @@ public class RouteHistory {
     private Long id;
 
     @Column("user_id")
-    private Long userId;
+    private String userId;
 
     @Column("itinerary_id")
     private Long itineraryId;

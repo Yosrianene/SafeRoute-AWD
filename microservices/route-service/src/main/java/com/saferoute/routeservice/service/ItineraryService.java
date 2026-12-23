@@ -1,5 +1,6 @@
 package com.saferoute.routeservice.service;
 
+import com.saferoute.routeservice.util.CurrentUser;
 import com.saferoute.routeservice.dto.DeviationCheckRequest;
 import com.saferoute.routeservice.dto.DeviationCheckResponse;
 import com.saferoute.routeservice.dto.EcoImpactResponse;
@@ -38,7 +39,7 @@ public class ItineraryService {
     private final RouteHistoryRepository routeHistoryRepository;
 
     // ── Create ────────────────────────────────────────────────────────────────
-    public Mono<ItineraryResponse> create(ItineraryRequest request) {
+    public Mono<ItineraryResponse> create(ItineraryRequest request, String userId) {
         LocalDateTime now = LocalDateTime.now();
 
         // If distance is not provided, calculate straight-line distance (Haversine)
@@ -53,7 +54,7 @@ public class ItineraryService {
                 : (int) Math.ceil((distance / 60.0) * 60);
 
         Itinerary entity = Itinerary.builder()
-                .userId(request.getUserId())
+                .userId(userId)
                 .name(request.getName())
                 .startLocation(request.getStartLocation())
                 .endLocation(request.getEndLocation())
@@ -68,7 +69,7 @@ public class ItineraryService {
                 .build();
 
         // Meme utilisateur + meme depart/arrivee : on met a jour le trajet existant au lieu de creer un doublon
-        return itineraryRepository.findByUserId(request.getUserId())
+        return itineraryRepository.findByUserId(userId)
                 .filter(existing -> sameTrip(existing, request))
                 .next()
                 .flatMap(existing -> {
@@ -98,22 +99,27 @@ public class ItineraryService {
         return itineraryRepository.findAll().map(this::toResponse);
     }
 
-    // ── Read by ID ────────────────────────────────────────────────────────────
-    public Mono<ItineraryResponse> findById(Long id) {
+    /** Trajet demandé, s'il appartient à l'utilisateur : 404 s'il n'existe pas, 403 s'il est à un autre. */
+    public Mono<Itinerary> findOwned(Long id, CurrentUser user) {
         return itineraryRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", id)))
+                .doOnNext(it -> user.checkAccess(it.getUserId()));
+    }
+
+    // ── Read by ID ────────────────────────────────────────────────────────────
+    public Mono<ItineraryResponse> findById(Long id, CurrentUser user) {
+        return findOwned(id, user)
                 .map(this::toResponse);
     }
 
     // ── Read by userId ────────────────────────────────────────────────────────
-    public Flux<ItineraryResponse> findByUserId(Long userId) {
+    public Flux<ItineraryResponse> findByUserId(String userId) {
         return itineraryRepository.findByUserId(userId).map(this::toResponse);
     }
 
     // ── Update ────────────────────────────────────────────────────────────────
-    public Mono<ItineraryResponse> update(Long id, ItineraryRequest request) {
-        return itineraryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", id)))
+    public Mono<ItineraryResponse> update(Long id, ItineraryRequest request, CurrentUser user) {
+        return findOwned(id, user)
                 .flatMap(existing -> {
                     double distance = request.getDistance() != null
                             ? request.getDistance()
@@ -124,7 +130,6 @@ public class ItineraryService {
                             ? request.getDuration()
                             : (int) Math.ceil((distance / 60.0) * 60);
 
-                    existing.setUserId(request.getUserId());
                     existing.setName(request.getName());
                     existing.setStartLocation(request.getStartLocation());
                     existing.setEndLocation(request.getEndLocation());
@@ -143,9 +148,8 @@ public class ItineraryService {
 
     // ── Delete ────────────────────────────────────────────────────────────────
     @Transactional
-    public Mono<Void> delete(Long id) {
-        return itineraryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", id)))
+    public Mono<Void> delete(Long id, CurrentUser user) {
+        return findOwned(id, user)
                 .flatMap(itinerary ->
                         Mono.when(
                                 safeRouteRepository.deleteByItineraryId(id).onErrorResume(e -> Mono.empty()),
@@ -181,10 +185,9 @@ public class ItineraryService {
     }
 
     // ── Eco-mobility & cost estimation ────────────────────────────────────────
-    public Mono<EcoImpactResponse> calculateEcoImpact(Long id, String mode) {
+    public Mono<EcoImpactResponse> calculateEcoImpact(Long id, String mode, CurrentUser user) {
         String normalizedMode = (mode == null || mode.isBlank()) ? "DRIVING" : mode.trim().toUpperCase();
-        return itineraryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", id)))
+        return findOwned(id, user)
                 .map(it -> {
                     double km = it.getDistance() != null ? it.getDistance() : 0.0;
                     double fuelPer100Km;
@@ -242,9 +245,8 @@ public class ItineraryService {
     }
 
     // ── GeoJSON Export (RFC 7946) ─────────────────────────────────────────────
-    public Mono<Map<String, Object>> exportGeoJson(Long id) {
-        return itineraryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", id)))
+    public Mono<Map<String, Object>> exportGeoJson(Long id, CurrentUser user) {
+        return findOwned(id, user)
                 .map(it -> {
                     String name = it.getName() != null ? it.getName() : "Trajet #" + it.getId();
                     String startLabel = it.getStartLocation() != null ? it.getStartLocation() : "Départ";
@@ -289,13 +291,12 @@ public class ItineraryService {
     }
 
     // ── Off-route deviation check ─────────────────────────────────────────────
-    public Mono<DeviationCheckResponse> checkDeviation(Long id, DeviationCheckRequest request) {
+    public Mono<DeviationCheckResponse> checkDeviation(Long id, DeviationCheckRequest request, CurrentUser user) {
         double threshold = request.getThresholdMeters() != null && request.getThresholdMeters() > 0
                 ? request.getThresholdMeters()
                 : 150.0;
 
-        return itineraryRepository.findById(id)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Itinerary", id)))
+        return findOwned(id, user)
                 .map(it -> {
                     if (it.getStartLat() == null || it.getStartLng() == null
                             || it.getEndLat() == null || it.getEndLng() == null) {

@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RouteStatsResponse {
-    private Long userId;
+    private String userId;
     private int totalTrips;
     private int savedItinerariesCount;
     private double totalDistanceKm;

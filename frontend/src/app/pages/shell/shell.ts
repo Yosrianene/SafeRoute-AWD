@@ -37,6 +37,9 @@ export class Shell {
     { label: 'Tableau de bord', icon: 'dashboard', link: '/app/dashboard' },
     { label: 'Mon profil', icon: 'user', link: '/app/profile' },
     { label: 'Mes contacts d’urgence', icon: 'phone', link: '/app/contacts' },
+    { label: 'Itinéraires', icon: 'map', link: '/app/itineraires' },
+    { label: 'Favoris', icon: 'star', link: '/app/favoris' },
+    { label: 'Historique', icon: 'clock', link: '/app/historique' },
     { label: 'Signalements', icon: 'flag', link: '/app/incidents' },
     { label: 'Signaler un incident', icon: 'plus', link: '/app/signaler' },
   ];

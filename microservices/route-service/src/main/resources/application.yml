@@ -1,9 +1,17 @@
 server:
-  port: 8082
+  # Si le port est pris, definir ROUTE_PORT : la gateway retrouve le service via Eureka
+  port: ${ROUTE_PORT:8082}
 
 spring:
   application:
     name: route-service
+
+  # ─── Keycloak (realm saferoute) ──────────────────────────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/saferoute
 
   # ─── R2DBC (MySQL réactif pour MS3 Route Service) ────────────────────────
   r2dbc:

@@ -1,10 +1,11 @@
 package com.saferoute.routeservice.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.saferoute.routeservice.dto.SafeRouteSuggestionResponse;
 import com.saferoute.routeservice.dto.SearchRouteRequest;
 import com.saferoute.routeservice.dto.SearchRouteResponse;
 import com.saferoute.routeservice.service.RouteSearchService;
-import com.saferoute.routeservice.util.CurrentUser;
 import com.saferoute.routeservice.util.GeoUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,10 +31,9 @@ public class RouteSearchController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Search routes (departure → arrival), score them and save the recommended one")
     public Mono<SearchRouteResponse> search(
-            @RequestHeader(value = CurrentUser.HEADER, required = false) String userHeader,
-            @RequestParam(value = "userId", required = false) Long userIdParam,
+            @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody SearchRouteRequest request) {
-        return routeSearchService.search(CurrentUser.resolve(userHeader, userIdParam), request);
+        return routeSearchService.search(jwt.getSubject(), request);
     }
 
     @GetMapping("/safe")

@@ -1,0 +1,98 @@
+<div class="stack">
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="error.set(''); load()">
+        Réessayer
+      </button>
+    </div>
+  }
+
+  @if (trajets(); as liste) {
+    @if (liste.length) {
+      @if (stats(); as s) {
+        <section class="card-grid" aria-label="Statistiques de vos trajets">
+          <article class="card info-card">
+            <span class="icon-tile"><app-icon name="map" /></span>
+            <div>
+              <p class="label">Trajets</p>
+              <p class="value">{{ s.totalTrips }}</p>
+            </div>
+          </article>
+          <article class="card info-card">
+            <span class="icon-tile"><app-icon name="compass" /></span>
+            <div>
+              <p class="label">Distance totale</p>
+              <p class="value">{{ s.totalDistanceKm | number: '1.0-1' }} km</p>
+            </div>
+          </article>
+          <article class="card info-card">
+            <span class="icon-tile"><app-icon name="clock" /></span>
+            <div>
+              <p class="label">Durée totale</p>
+              <p class="value">{{ s.totalDurationMinutes }} min</p>
+            </div>
+          </article>
+          <article class="card info-card">
+            <span class="icon-tile"><app-icon name="pin" /></span>
+            <div>
+              <p class="label">Destination fréquente</p>
+              <p class="value">{{ s.mostFrequentDestination }}</p>
+            </div>
+          </article>
+        </section>
+      }
+
+      <div class="toolbar">
+        <button type="button" class="btn btn-outline" (click)="exporter()">Exporter (CSV)</button>
+        <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="toutEffacer()">
+          Tout effacer
+        </button>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Trajet</th>
+                <th scope="col">Date</th>
+                <th scope="col">Durée</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of liste; track h.id) {
+                <tr>
+                  <td>{{ h.nom }}</td>
+                  <td>{{ h.traveledAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ h.durationMinutes ?? '—' }} min</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="btn-icon btn-icon-danger"
+                      [attr.aria-label]="'Supprimer le trajet ' + h.nom"
+                      [disabled]="busy()"
+                      (click)="supprimer(h)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      <div class="card empty">
+        <span class="icon-tile"><app-icon name="clock" /></span>
+        <h2>Aucun trajet effectué</h2>
+        <p class="muted">Utilisez « Trajet effectué » dans vos itinéraires ou vos favoris.</p>
+        <a class="btn btn-primary" routerLink="/app/itineraires">Voir mes itinéraires</a>
+      </div>
+    }
+  } @else if (!error()) {
+    <div class="card loading" role="status">Chargement de votre historique…</div>
+  }
+</div>

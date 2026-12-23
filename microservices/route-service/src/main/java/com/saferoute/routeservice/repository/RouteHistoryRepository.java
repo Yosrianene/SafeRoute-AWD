@@ -15,7 +15,7 @@ public interface RouteHistoryRepository extends ReactiveCrudRepository<RouteHist
     /**
      * Find all history records for a given user, ordered by travel date descending.
      */
-    Flux<RouteHistory> findByUserIdOrderByTraveledAtDesc(Long userId);
+    Flux<RouteHistory> findByUserIdOrderByTraveledAtDesc(String userId);
 
     /**
      * Find all history records for a given itinerary.
@@ -30,5 +30,5 @@ public interface RouteHistoryRepository extends ReactiveCrudRepository<RouteHist
     /**
      * Delete all history records belonging to a given user.
      */
-    Mono<Void> deleteByUserId(Long userId);
+    Mono<Void> deleteByUserId(String userId);
 }

@@ -1,5 +1,8 @@
 package com.saferoute.routeservice.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import com.saferoute.routeservice.util.CurrentUser;
 import com.saferoute.routeservice.dto.SafeRouteResponse;
 import com.saferoute.routeservice.service.SafeRouteService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,32 +28,33 @@ public class SafeRouteController {
     @PostMapping("/analyse/{itineraryId}")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Analyse (or refresh) the safety of an itinerary")
-    public Mono<SafeRouteResponse> analyse(@PathVariable Long itineraryId) {
-        return safeRouteService.analyse(itineraryId);
+    public Mono<SafeRouteResponse> analyse(@AuthenticationPrincipal Jwt jwt, @PathVariable Long itineraryId) {
+        return safeRouteService.analyse(itineraryId, CurrentUser.from(jwt));
     }
 
     @GetMapping("/itinerary/{itineraryId}")
     @Operation(summary = "Get the existing safety analysis for an itinerary")
-    public Mono<SafeRouteResponse> findByItineraryId(@PathVariable Long itineraryId) {
-        return safeRouteService.findByItineraryId(itineraryId);
+    public Mono<SafeRouteResponse> findByItineraryId(@AuthenticationPrincipal Jwt jwt, @PathVariable Long itineraryId) {
+        return safeRouteService.findByItineraryId(itineraryId, CurrentUser.from(jwt));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get a safe-route record by its own ID")
-    public Mono<SafeRouteResponse> findById(@PathVariable Long id) {
-        return safeRouteService.findById(id);
+    public Mono<SafeRouteResponse> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return safeRouteService.findById(id, CurrentUser.from(jwt));
     }
 
     @GetMapping("/all")
-    @Operation(summary = "List all safe-route analyses")
-    public Flux<SafeRouteResponse> findAll() {
+    @Operation(summary = "List all safe-route analyses (ADMIN)")
+    public Flux<SafeRouteResponse> findAll(@AuthenticationPrincipal Jwt jwt) {
+        CurrentUser.from(jwt).requireAdmin();
         return safeRouteService.findAll();
     }
 
     @DeleteMapping("/itinerary/{itineraryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete the safety analysis for an itinerary")
-    public Mono<Void> deleteByItineraryId(@PathVariable Long itineraryId) {
-        return safeRouteService.deleteByItineraryId(itineraryId);
+    public Mono<Void> deleteByItineraryId(@AuthenticationPrincipal Jwt jwt, @PathVariable Long itineraryId) {
+        return safeRouteService.deleteByItineraryId(itineraryId, CurrentUser.from(jwt));
     }
 }

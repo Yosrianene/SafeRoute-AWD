@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class FavoriteResponse {
 
     private Long id;
-    private Long userId;
+    private String userId;
     private Long itineraryId;
     private String name;
     private LocalDateTime createdAt;

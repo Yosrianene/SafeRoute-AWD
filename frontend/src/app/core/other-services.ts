@@ -9,9 +9,6 @@ export interface OtherService {
 }
 
 export const OTHER_SERVICES: OtherService[] = [
-  { slug: 'itineraires', label: 'Itinéraires', icon: 'map' },
-  { slug: 'favoris', label: 'Favoris', icon: 'star' },
-  { slug: 'historique', label: 'Historique', icon: 'clock' },
   { slug: 'sos', label: 'SOS & Urgences', icon: 'alert' },
 ];
 

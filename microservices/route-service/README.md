@@ -43,7 +43,7 @@ mvn spring-boot:run
 | GET | `/api/routes/history` | Historique de l'utilisateur courant |
 | POST | `/api/routes/favorites` | Ajouter un favori |
 
-L'utilisateur est identifié par l'en-tête `X-User-Id` (paramètre `userId` accepté en test local). Le score de sécurité est calculé localement par `RiskEstimator` (simulation déterministe).
+L'utilisateur est lu dans le token Keycloak (en-tête `Authorization: Bearer ...`), chacun ne voit que ses données. Le score de sécurité est calculé localement par `RiskEstimator` (simulation déterministe).
 
 ---
 

@@ -1,5 +1,6 @@
 package com.saferoute.routeservice.exception;
 
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -52,6 +53,13 @@ public class GlobalExceptionHandler {
         return Mono.just(ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(errorBody(HttpStatus.CONFLICT, ex.getMessage())));
+    }
+
+    // ── 403, 400... levées volontairement ou par Spring (JSON illisible, paramètre invalide)
+    @ExceptionHandler(ResponseStatusException.class)
+    public Mono<ResponseEntity<Map<String, Object>>> handleStatus(ResponseStatusException ex) {
+        String message = ex.getReason() != null ? ex.getReason() : ex.getStatus().getReasonPhrase();
+        return Mono.just(ResponseEntity.status(ex.getStatus()).body(errorBody(ex.getStatus(), message)));
     }
 
     // ── 500 Unexpected errors ─────────────────────────────────────────────────

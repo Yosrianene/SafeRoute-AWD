@@ -64,7 +64,7 @@ public class RouteSearchService {
     }
 
     // ── POST /api/routes/search ───────────────────────────────────────────────
-    public Mono<SearchRouteResponse> search(Long userId, SearchRouteRequest request) {
+    public Mono<SearchRouteResponse> search(String userId, SearchRouteRequest request) {
         ensureDifferentPoints(request.getStartLat(), request.getStartLng(),
                 request.getEndLat(), request.getEndLng());
         GeoUtils.checkRange(request.getStartLat(), request.getStartLng(), "start");
@@ -84,7 +84,6 @@ public class RouteSearchService {
                             .findFirst().orElse(options.get(0));
 
                     ItineraryRequest itinerary = ItineraryRequest.builder()
-                            .userId(userId)
                             .name(name)
                             .startLocation(start)
                             .endLocation(end)
@@ -96,7 +95,7 @@ public class RouteSearchService {
                             .duration(best.getDurationMinutes())
                             .build();
 
-                    return itineraryService.create(itinerary)
+                    return itineraryService.create(itinerary, userId)
                             .flatMap(saved -> safeRouteRepository.findByItineraryId(saved.getId())
                                     .defaultIfEmpty(SafeRoute.builder().itineraryId(saved.getId()).build())
                                     .flatMap(sr -> {

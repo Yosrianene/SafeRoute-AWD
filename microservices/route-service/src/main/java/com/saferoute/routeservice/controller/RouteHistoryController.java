@@ -1,5 +1,7 @@
 package com.saferoute.routeservice.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.saferoute.routeservice.dto.RouteHistoryRequest;
 import com.saferoute.routeservice.dto.RouteHistoryResponse;
 import com.saferoute.routeservice.dto.RouteStatsResponse;
@@ -30,64 +32,66 @@ public class RouteHistoryController {
     private final RouteHistoryService routeHistoryService;
 
     @GetMapping
-    @Operation(summary = "Get the route history of the current user (X-User-Id header)")
-    public Flux<RouteHistoryResponse> findMine(
-            @RequestHeader(value = CurrentUser.HEADER, required = false) String userHeader,
-            @RequestParam(value = "userId", required = false) Long userIdParam) {
-        return routeHistoryService.findByUserId(CurrentUser.resolve(userHeader, userIdParam));
+    @Operation(summary = "Get the route history of the current user")
+    public Flux<RouteHistoryResponse> findMine(@AuthenticationPrincipal Jwt jwt) {
+        return routeHistoryService.findByUserId(jwt.getSubject());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Record a new route history entry")
-    public Mono<RouteHistoryResponse> record(@Valid @RequestBody RouteHistoryRequest request) {
-        return routeHistoryService.record(request);
+    public Mono<RouteHistoryResponse> record(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody RouteHistoryRequest request) {
+        return routeHistoryService.record(request, CurrentUser.from(jwt));
     }
 
     @GetMapping("/user/{userId}")
     @Operation(summary = "Get route history for a user (most recent first)")
-    public Flux<RouteHistoryResponse> findByUserId(@PathVariable Long userId) {
+    public Flux<RouteHistoryResponse> findByUserId(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return routeHistoryService.findByUserId(userId);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get a history entry by ID")
-    public Mono<RouteHistoryResponse> findById(@PathVariable Long id) {
-        return routeHistoryService.findById(id);
+    public Mono<RouteHistoryResponse> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return routeHistoryService.findById(id, CurrentUser.from(jwt));
     }
 
     @GetMapping("/itinerary/{itineraryId}")
     @Operation(summary = "Get all history entries for an itinerary")
-    public Flux<RouteHistoryResponse> findByItineraryId(@PathVariable Long itineraryId) {
-        return routeHistoryService.findByItineraryId(itineraryId);
+    public Flux<RouteHistoryResponse> findByItineraryId(@AuthenticationPrincipal Jwt jwt, @PathVariable Long itineraryId) {
+        return routeHistoryService.findByItineraryId(itineraryId, CurrentUser.from(jwt));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a history entry by ID")
-    public Mono<Void> delete(@PathVariable Long id) {
-        return routeHistoryService.delete(id);
+    public Mono<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return routeHistoryService.delete(id, CurrentUser.from(jwt));
     }
 
     @DeleteMapping("/user/{userId}/clear")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Clear all route history entries for a user")
-    public Mono<Void> clearByUserId(@PathVariable Long userId) {
+    public Mono<Void> clearByUserId(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return routeHistoryService.clearByUserId(userId);
     }
 
     @GetMapping("/user/{userId}/stats")
     @Operation(summary = "Get aggregated travel statistics for a user")
-    public Mono<RouteStatsResponse> getUserStats(@PathVariable Long userId) {
+    public Mono<RouteStatsResponse> getUserStats(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return routeHistoryService.getUserStats(userId);
     }
 
     @GetMapping("/user/{userId}/export-csv")
     @Operation(summary = "Export user route history as CSV")
-    public Mono<ResponseEntity<String>> exportCsv(@PathVariable Long userId) {
+    public Mono<ResponseEntity<String>> exportCsv(@AuthenticationPrincipal Jwt jwt, @PathVariable String userId) {
+        CurrentUser.from(jwt).checkAccess(userId);
         return routeHistoryService.exportCsvByUserId(userId)
                 .map(csv -> ResponseEntity.ok()
-                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=saferoute-history-" + userId + ".csv")
+                        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=saferoute-history.csv")
                         .contentType(MediaType.parseMediaType("text/csv"))
                         .body(csv));
     }

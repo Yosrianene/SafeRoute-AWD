@@ -15,17 +15,17 @@ public interface FavoriteRepository extends ReactiveCrudRepository<Favorite, Lon
     /**
      * Find all favorites for a given user.
      */
-    Flux<Favorite> findByUserId(Long userId);
+    Flux<Favorite> findByUserId(String userId);
 
     /**
      * Find a specific favorite by user and itinerary.
      */
-    Mono<Favorite> findByUserIdAndItineraryId(Long userId, Long itineraryId);
+    Mono<Favorite> findByUserIdAndItineraryId(String userId, Long itineraryId);
 
     /**
      * Delete the favorite record matching user + itinerary.
      */
-    Mono<Void> deleteByUserIdAndItineraryId(Long userId, Long itineraryId);
+    Mono<Void> deleteByUserIdAndItineraryId(String userId, Long itineraryId);
 
     /**
      * Delete all favorite records referencing a given itinerary.
