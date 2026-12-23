@@ -3,16 +3,19 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { httpErrorMessage } from '../../core/http-error';
 import { MODE_OPTIONS, initials, modeLabel, roleLabel, statusLabel } from '../../core/labels';
 import { PreferredMode, UserResponse } from '../../core/models';
+import { SessionStore } from '../../core/session.store';
 import { UserApi } from '../../core/user-api';
 import { username } from '../../keycloak';
+import { PageTitre } from '../../shared/page-titre';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule],
+  imports: [PageTitre, ReactiveFormsModule],
   templateUrl: './profile.html',
 })
 export class Profile {
   private readonly api = inject(UserApi);
+  private readonly session = inject(SessionStore);
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly profile = signal<UserResponse | null>(null);
@@ -86,6 +89,7 @@ export class Profile {
         next: (profile) => {
           this.show(profile);
           this.success.set('Profil enregistré.');
+          this.session.load();
           this.saving.set(false);
         },
         error: (err) => {

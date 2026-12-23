@@ -5,10 +5,11 @@ import { httpErrorMessage } from '../../core/http-error';
 import { IncidentMap, Position } from '../../incidents/incident-map';
 import { IncidentType, TYPES_INCIDENT, graviteLabel } from '../../incidents/incident.model';
 import { IncidentStore } from '../../incidents/incident.store';
+import { PageTitre } from '../../shared/page-titre';
 
 @Component({
   selector: 'app-signaler',
-  imports: [FormsModule, RouterLink, IncidentMap],
+  imports: [FormsModule, IncidentMap, PageTitre, RouterLink],
   templateUrl: './signaler.html',
   styleUrl: './signaler.css',
 })

@@ -1,0 +1,49 @@
+.historique {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+}
+
+.numero {
+  padding: 12px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+  font-size: 16px;
+}
+
+.infos {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 6px;
+}
+
+.infos b {
+  margin: 0 4px;
+  color: var(--sr-primary);
+}
+
+.arrivee {
+  color: #0369a1;
+}
+
+.etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.date {
+  font-size: 12px;
+  font-weight: 600;
+}

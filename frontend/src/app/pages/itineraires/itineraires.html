@@ -1,9 +1,22 @@
+<app-page-titre
+  icone="🛣️"
+  titre="Mes itinéraires enregistrés"
+  texte="Consultez, visualisez et lancez vos trajets planifiés avec SafeRoute."
+>
+  @if ((store.itineraires()?.length ?? 0) > 1) {
+    <button type="button" class="btn btn-neutre" [disabled]="busy()" (click)="nettoyer()">
+      🧹 Nettoyer les doublons
+    </button>
+  }
+  <a class="btn btn-primary" routerLink="/app/dashboard">➕ Planifier un trajet sur la carte</a>
+</app-page-titre>
+
 <div class="stack">
-  @if (error()) {
+  @if (error() || store.error(); as message) {
     <div class="alert alert-error" role="alert">
-      {{ error() }}
-      @if (!itineraires()) {
-        <button type="button" class="btn btn-outline btn-sm" (click)="error.set(''); load()">
+      {{ message }}
+      @if (store.error()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">
           Réessayer
         </button>
       }
@@ -13,255 +26,101 @@
     <div class="alert alert-success" role="status">{{ success() }}</div>
   }
 
-  <div class="recherche">
-    <form class="card stack" (ngSubmit)="chercher()">
-      @if (guidage.etat() === 'arret') {
-        <div class="modes" role="group" aria-label="Moyen de transport">
-          @for (m of modes; track m.value) {
-            <button
-              type="button"
-              class="btn btn-sm"
-              [class]="m.value === mode() ? 'btn-primary' : 'btn-outline'"
-              [attr.aria-pressed]="m.value === mode()"
-              (click)="changerMode(m.value)"
-            >
-              {{ m.label }}
-            </button>
-          }
-        </div>
-
-        <app-lieu-field
-          champId="depart"
-          label="Départ"
-          exemple="Lieu ou adresse"
-          [nom]="departNom()"
-          [valide]="!!depart()"
-          (texte)="placer('depart', $event, null)"
-          (lieu)="choisirLieu('depart', $event)"
+  @if (visibles(); as liste) {
+    @if (store.itineraires()?.length) {
+      <div class="toolbar">
+        <input
+          class="input recherche-liste"
+          type="search"
+          aria-label="Rechercher dans mes itinéraires"
+          placeholder="🔍 Rechercher par nom, départ ou destination…"
+          [value]="filtre()"
+          (input)="filtre.set($any($event.target).value)"
         />
-        <div class="modes">
-          <button type="button" class="btn btn-outline btn-sm" (click)="maPosition()">
-            <app-icon name="locate" [size]="16" /> Ma position
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" (click)="inverser()">
-            Inverser
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" (click)="effacer()">Effacer</button>
+        <span class="pastille">{{ liste.length }} trajet(s) disponible(s)</span>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Nom du trajet</th>
+                <th scope="col">Départ</th>
+                <th scope="col">Destination</th>
+                <th scope="col">Distance</th>
+                <th scope="col">Durée</th>
+                <th scope="col">Sécurité</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of liste; track i.id) {
+                <tr>
+                  <td>
+                    <span class="badge badge-neutral">#{{ i.id }}</span>
+                  </td>
+                  <td>
+                    <strong>{{ i.name }}</strong>
+                  </td>
+                  <td><i class="puce bleu"></i> {{ i.startLocation }}</td>
+                  <td><i class="puce rouge"></i> {{ i.endLocation }}</td>
+                  <td>
+                    <span class="badge badge-bleu">{{ i.distance | number: '1.0-1' }} km</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-success">{{ dureeTexte(i.duration) }}</span>
+                  </td>
+                  <td><app-badge-securite [trajet]="i" /></td>
+                  <td>
+                    <div class="actions">
+                      <a
+                        class="btn btn-primary btn-sm"
+                        routerLink="/app/dashboard"
+                        [queryParams]="{ trajet: i.id }"
+                        >🧭 Voir &amp; Lancer</a
+                      >
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        [title]="'Ajouter aux favoris'"
+                        [attr.aria-label]="'Ajouter ' + i.name + ' aux favoris'"
+                        [disabled]="busy()"
+                        (click)="ajouterFavori(i)"
+                      >
+                        <app-icon name="star" [size]="18" />
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon-danger"
+                        [attr.aria-label]="'Supprimer ' + i.name"
+                        [disabled]="busy()"
+                        (click)="supprimer(i)"
+                      >
+                        <app-icon name="trash" [size]="18" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="muted">Aucun trajet ne correspond à votre recherche.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
-        <app-lieu-field
-          champId="arrivee"
-          label="Arrivée"
-          exemple="Lieu ou adresse"
-          [nom]="arriveeNom()"
-          [valide]="!!arrivee()"
-          (texte)="placer('arrivee', $event, null)"
-          (lieu)="choisirLieu('arrivee', $event)"
-        />
-        <button type="submit" class="btn btn-primary" [disabled]="!pret() || recherche()">
-          {{ recherche() ? 'Recherche…' : 'Chercher le trajet le plus sûr' }}
-        </button>
-
-        @if (guidage.erreur()) {
-          <div class="alert alert-error" role="alert">{{ guidage.erreur() }}</div>
-        }
-
-        @for (t of trajets(); track $index) {
-          <button
-            type="button"
-            class="option"
-            [class.actif]="$index === choisi()"
-            [attr.aria-pressed]="$index === choisi()"
-            (click)="choisir($index)"
-          >
-            <span>
-              <strong>{{ t.dureeMin }} min · {{ t.distanceKm | number: '1.0-1' }} km</strong>
-              @if ($index === recommande()) {
-                <span class="badge badge-success">Recommandé</span>
-              }
-              @if (t.resume) {
-                <span class="muted resume"
-                  >via <bdi>{{ t.resume }}</bdi></span
-                >
-              }
-            </span>
-            @if (incidentStore.error()) {
-              <span class="badge badge-neutral">Sécurité inconnue</span>
-            } @else if (securites()[$index]; as s) {
-              <span [class]="risques[s.niveau].badge">
-                {{ risques[s.niveau].label }} · {{ s.incidents.length }}
-                {{ s.incidents.length > 1 ? 'incidents' : 'incident' }}
-              </span>
-            }
-          </button>
-        }
-
-        @if (trajet(); as t) {
-          <p class="muted">
-            Sécurité calculée avec les incidents validés à moins de 200 m du trajet.
-          </p>
-          @if (dangers().length) {
-            <ul class="muted">
-              @for (i of dangers(); track i.id) {
-                <li>{{ typeLabel(i.type) }} {{ i.description ? '— ' + i.description : '' }}</li>
-              }
-            </ul>
-          }
-          <div class="modes">
-            <button type="button" class="btn btn-primary" (click)="guider(false)">
-              <app-icon name="compass" /> Démarrer le guidage GPS
-            </button>
-            <button type="button" class="btn btn-outline" (click)="guider(true)">Simuler</button>
-            <button
-              type="button"
-              class="btn btn-outline"
-              [disabled]="busy()"
-              (click)="enregistrer()"
-            >
-              Enregistrer
-            </button>
-          </div>
-          <details>
-            <summary>Voir les {{ t.etapes.length }} étapes</summary>
-            <ol class="etapes">
-              @for (e of t.etapes; track $index) {
-                <li>
-                  <bdi>{{ e.texte }}</bdi>
-                </li>
-              }
-            </ol>
-          </details>
-        }
-      } @else {
-        <div class="guidage">
-          <p>
-            <strong>{{ guidage.simulation() ? 'Simulation du trajet' : 'Guidage GPS' }}</strong>
-          </p>
-          @if (guidage.etat() === 'arrive') {
-            <p class="consigne" aria-live="polite">Vous êtes arrivé à destination</p>
-          } @else {
-            @if (guidage.position()) {
-              <p class="distance">{{ guidage.distanceEtapeM() | number: '1.0-0' }} m</p>
-              <p class="consigne" aria-live="polite">
-                <bdi>{{ guidage.prochaine()?.texte }}</bdi>
-              </p>
-              <p>Reste {{ guidage.resteM() / 1000 | number: '1.1-1' }} km</p>
-            } @else {
-              <p class="consigne">Recherche de votre position…</p>
-            }
-          }
-        </div>
-        @if (guidage.erreur()) {
-          <div class="alert alert-error" role="alert">{{ guidage.erreur() }}</div>
-        }
-        @if (guidage.horsTrajet()) {
-          <div class="alert alert-error" role="alert">
-            Vous avez quitté le trajet.
-            <button type="button" class="btn btn-outline btn-sm" (click)="recalculer()">
-              Recalculer
-            </button>
-          </div>
-        }
-        <div class="modes">
-          @if (guidage.etat() === 'arrive') {
-            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="terminer()">
-              Ajouter à l’historique
-            </button>
-          }
-          <button type="button" class="btn btn-outline" (click)="voix.basculer()">
-            <app-icon name="volume" /> {{ voix.active() ? 'Couper la voix' : 'Activer la voix' }}
-          </button>
-          <button type="button" class="btn btn-danger" (click)="guidage.arreter()">
-            {{ guidage.etat() === 'arrive' ? 'Fermer' : 'Arrêter' }}
-          </button>
-        </div>
-      }
-    </form>
-
-    <div class="card carte">
-      <app-route-map
-        [depart]="depart()"
-        [arrivee]="arrivee()"
-        [trajets]="trajets()"
-        [choisi]="choisi()"
-        [incidents]="dangers()"
-        [position]="guidage.position()"
-        (pointChoisi)="choisirSurCarte($event)"
-        (trajetChoisi)="choisir($event)"
-      />
-    </div>
-  </div>
-
-  <section class="card">
-    <div class="toolbar">
-      <h2 class="card-title">Mes itinéraires</h2>
-      <input
-        class="input filtre"
-        type="search"
-        aria-label="Rechercher dans mes itinéraires"
-        placeholder="Rechercher…"
-        [value]="filtre()"
-        (input)="filtre.set($any($event.target).value)"
-      />
-    </div>
-    <div class="table-scroll">
-      <table class="table">
-        <thead>
-          <tr>
-            <th scope="col">Trajet</th>
-            <th scope="col">Distance</th>
-            <th scope="col">Durée</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (i of visibles(); track i.id) {
-            <tr>
-              <td>{{ i.name }}</td>
-              <td>{{ i.distance | number: '1.0-1' }} km</td>
-              <td>{{ i.duration }} min</td>
-              <td>
-                <div class="actions">
-                  <button type="button" class="btn btn-outline btn-sm" (click)="voir(i)">
-                    Voir
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    [disabled]="busy()"
-                    (click)="trajetEffectue(i)"
-                  >
-                    Trajet effectué
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-icon"
-                    [attr.aria-label]="'Ajouter ' + i.name + ' aux favoris'"
-                    [disabled]="busy()"
-                    (click)="ajouterFavori(i)"
-                  >
-                    <app-icon name="star" />
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-icon btn-icon-danger"
-                    [attr.aria-label]="'Supprimer ' + i.name"
-                    [disabled]="busy()"
-                    (click)="supprimer(i)"
-                  >
-                    <app-icon name="trash" />
-                  </button>
-                </div>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="4" class="muted">
-                {{ itineraires() ? 'Aucun itinéraire.' : error() ? '—' : 'Chargement…' }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
+      </div>
+    } @else {
+      <div class="card empty">
+        <span class="icon-tile" aria-hidden="true">🛣️</span>
+        <h2>Aucun itinéraire enregistré</h2>
+        <p class="muted">Planifiez un trajet sur la carte, puis cliquez sur « Enregistrer ».</p>
+        <a class="btn btn-primary" routerLink="/app/dashboard">➕ Planifier un trajet</a>
+      </div>
+    }
+  } @else if (!store.error()) {
+    <div class="card loading" role="status">Chargement de vos itinéraires…</div>
+  }
 </div>

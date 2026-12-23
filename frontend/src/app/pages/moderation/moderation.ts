@@ -12,10 +12,11 @@ import {
 import { IncidentStore } from '../../incidents/incident.store';
 import { isAdmin } from '../../keycloak';
 import { Icon } from '../../shared/icon';
+import { PageTitre } from '../../shared/page-titre';
 
 @Component({
   selector: 'app-moderation',
-  imports: [DatePipe, Icon],
+  imports: [DatePipe, Icon, PageTitre],
   templateUrl: './moderation.html',
 })
 export class Moderation {

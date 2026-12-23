@@ -1,44 +1,38 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable } from 'rxjs';
 import { httpErrorMessage } from '../../core/http-error';
+import { BadgeSecurite } from '../../routes/badge-securite';
 import { RouteApi } from '../../routes/route-api';
-import { RouteHistory, RouteStats } from '../../routes/route.model';
+import { RouteHistory, dureeTexte } from '../../routes/route.model';
+import { TrajetStore } from '../../routes/trajet.store';
 import { Icon } from '../../shared/icon';
+import { PageTitre } from '../../shared/page-titre';
 
 @Component({
   selector: 'app-historique',
-  imports: [DatePipe, DecimalPipe, RouterLink, Icon],
+  imports: [BadgeSecurite, DatePipe, DecimalPipe, Icon, PageTitre, RouterLink],
   templateUrl: './historique.html',
+  styleUrl: './historique.css',
 })
 export class Historique {
   private readonly api = inject(RouteApi);
+  protected readonly store = inject(TrajetStore);
+  protected readonly dureeTexte = dureeTexte;
 
-  // null = pas encore chargé
-  protected readonly trajets = signal<(RouteHistory & { nom: string })[] | null>(null);
-  protected readonly stats = signal<RouteStats | null>(null);
+  protected readonly trajets = computed(() =>
+    this.store.historique()?.map((h) => ({ ...h, trajet: this.store.itineraire(h.itineraryId) })),
+  );
+  protected readonly totalKm = computed(
+    () => this.trajets()?.reduce((total, h) => total + (h.trajet?.distance ?? 0), 0) ?? 0,
+  );
+  protected readonly totalMin = computed(
+    () => this.trajets()?.reduce((total, h) => total + (h.durationMinutes ?? 0), 0) ?? 0,
+  );
+
   protected readonly busy = signal(false);
   protected readonly error = signal('');
-
-  constructor() {
-    this.load();
-  }
-
-  protected load(): void {
-    forkJoin([this.api.history(), this.api.itineraries(), this.api.stats()]).subscribe({
-      next: ([historique, itineraires, stats]) => {
-        this.trajets.set(
-          historique.map((h) => ({
-            ...h,
-            nom: itineraires.find((i) => i.id === h.itineraryId)?.name ?? '—',
-          })),
-        );
-        this.stats.set(stats);
-      },
-      error: (err) => this.error.set(httpErrorMessage(err)),
-    });
-  }
 
   protected supprimer(h: RouteHistory): void {
     this.run(this.api.deleteHistory(h.id));
@@ -71,7 +65,7 @@ export class Historique {
     action.subscribe({
       next: () => {
         this.busy.set(false);
-        this.load();
+        this.store.load();
       },
       error: (err) => {
         this.busy.set(false);

@@ -9,62 +9,86 @@ import { TraceApi } from './trace-api';
 @Component({
   selector: 'app-lieu-field',
   template: `
-    <div class="field" (focusout)="quitter($event)">
-      <label [for]="champId()">{{ label() }}</label>
+    <div class="champ" (focusout)="quitter($event)">
       <input
-        class="input"
         autocomplete="off"
         [id]="champId()"
+        [attr.aria-label]="label()"
         [placeholder]="exemple()"
         [value]="nom()"
         (input)="taper($any($event.target).value)"
         (keydown.escape)="suggestions.set([])"
+        (keydown.enter)="valider($event)"
       />
+      @if (nom()) {
+        <button type="button" class="effacer" aria-label="Effacer" (click)="taper('')">✕</button>
+      }
       @if (suggestions().length) {
-        <ul class="suggestions">
+        <ul>
           @for (l of suggestions(); track $index) {
             <li>
-              <button type="button" (click)="choisir(l)">{{ l.nom }}</button>
+              <button type="button" (click)="choisir(l)">
+                <span aria-hidden="true">📍</span> {{ l.nom }}
+              </button>
             </li>
           }
         </ul>
       }
-      @if (nom() && !valide() && !suggestions().length) {
-        <p class="field-error">Choisissez un lieu proposé ou un point sur la carte.</p>
-      }
     </div>
   `,
   styles: `
-    .field {
+    .champ {
       position: relative;
+      display: flex;
     }
-    .suggestions {
-      position: absolute;
-      z-index: 5;
-      top: 100%;
-      right: 0;
-      left: 0;
-      margin: 4px 0 0;
-      padding: 4px;
-      list-style: none;
-      border: 1px solid var(--sr-border);
-      border-radius: var(--sr-radius-sm);
-      background: var(--sr-surface);
-      box-shadow: var(--sr-shadow);
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: var(--sr-text);
+      font: inherit;
+      font-weight: 600;
+      text-overflow: ellipsis;
     }
     button {
-      width: 100%;
-      padding: 10px;
       border: 0;
-      border-radius: 6px;
       background: none;
       color: inherit;
       font: inherit;
-      text-align: left;
       cursor: pointer;
     }
-    button:hover,
-    button:focus-visible {
+    .effacer {
+      color: var(--sr-muted);
+      font-size: 12px;
+    }
+    ul {
+      position: absolute;
+      z-index: 50;
+      top: calc(100% + 10px);
+      left: 0;
+      width: max(100%, 260px);
+      max-height: 340px;
+      margin: 0;
+      padding: 6px;
+      overflow-y: auto;
+      list-style: none;
+      border: 1px solid var(--sr-border);
+      border-radius: 14px;
+      background: var(--sr-surface);
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.14);
+    }
+    li button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      text-align: left;
+    }
+    li button:hover,
+    li button:focus-visible {
       background: var(--sr-primary-light);
     }
   `,
@@ -76,7 +100,6 @@ export class LieuField {
   readonly label = input.required<string>();
   readonly exemple = input('');
   readonly nom = input('');
-  readonly valide = input(false);
   readonly texte = output<string>();
   readonly lieu = output<Lieu>();
 
@@ -105,6 +128,14 @@ export class LieuField {
     this.texte.emit(texte);
     this.suggestions.set(texte.trim() ? chercherLieux(texte) : []);
     this.saisie.next(texte);
+  }
+
+  /** Entrée choisit la première proposition. */
+  protected valider(e: Event): void {
+    const premier = this.suggestions()[0];
+    if (!premier) return;
+    e.preventDefault();
+    this.choisir(premier);
   }
 
   protected choisir(lieu: Lieu): void {

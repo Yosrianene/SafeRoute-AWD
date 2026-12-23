@@ -50,7 +50,7 @@ describe('Pages incidents', () => {
     page.detectChanges();
     expect(page.nativeElement.textContent).toContain('À modérer (1)');
 
-    page.nativeElement.querySelector('.btn-primary').click();
+    page.nativeElement.querySelector('.actions .btn-primary').click();
     http
       .expectOne({ method: 'PUT', url: '/api/incidents/1/validate' })
       .flush(incident(1, 'VALIDE'));
@@ -68,12 +68,17 @@ describe('Pages incidents', () => {
     page.detectChanges();
     http
       .expectOne('/api/incidents')
-      .flush([incident(1, 'EN_ATTENTE'), incident(2, 'VALIDE'), incident(3, 'VALIDE')]);
+      .flush([
+        incident(1, 'EN_ATTENTE'),
+        incident(2, 'VALIDE'),
+        incident(3, 'VALIDE'),
+        incident(4, 'REJETE'),
+      ]);
     page.detectChanges();
 
     const el: HTMLElement = page.nativeElement;
-    const nombres = [...el.querySelectorAll('.nombre')].map((n) => n.textContent?.trim());
-    expect(nombres).toEqual(['3', '1', '2', '0']);
+    // L'incident rejeté (n° 4) n'est pas compté
+    expect(el.querySelector('.nombre')?.textContent).toBe('3');
     expect(el.querySelectorAll('.recents li').length).toBe(3);
     expect(el.querySelector('.types')?.textContent).toContain('100 %');
     expect(el.textContent?.includes('Modérer')).toBe(moderation);

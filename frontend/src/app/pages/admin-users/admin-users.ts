@@ -6,10 +6,11 @@ import { UserResponse, UserStatus } from '../../core/models';
 import { UserApi } from '../../core/user-api';
 import { isAdmin, keycloak } from '../../keycloak';
 import { Icon } from '../../shared/icon';
+import { PageTitre } from '../../shared/page-titre';
 
 @Component({
   selector: 'app-admin-users',
-  imports: [Icon],
+  imports: [Icon, PageTitre],
   templateUrl: './admin-users.html',
 })
 export class AdminUsers {

@@ -15,12 +15,13 @@ import {
 } from '../../incidents/incident.model';
 import { IncidentStore } from '../../incidents/incident.store';
 import { Icon } from '../../shared/icon';
+import { PageTitre } from '../../shared/page-titre';
 
 type Filtre = 'TOUS' | IncidentStatus;
 
 @Component({
   selector: 'app-incidents',
-  imports: [DatePipe, FormsModule, RouterLink, Icon, IncidentMap],
+  imports: [DatePipe, FormsModule, Icon, IncidentMap, PageTitre, RouterLink],
   templateUrl: './incidents.html',
   styleUrl: './incidents.css',
 })

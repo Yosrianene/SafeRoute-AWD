@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
+import { plan } from '../shared/fond-carte';
 import { Incident, STATUTS, graviteLabel, typeLabel } from './incident.model';
 
 export interface Position {
@@ -62,10 +63,7 @@ export class IncidentMap implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     const depart = this.picked() ?? { lat: 36.8065, lng: 10.1815 }; // Tunis par défaut
     this.map = L.map(this.carteEl().nativeElement).setView([depart.lat, depart.lng], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(this.map);
+    plan().addTo(this.map);
     this.calque.addTo(this.map);
 
     if (this.selectable()) {
@@ -80,6 +78,7 @@ export class IncidentMap implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.map?.remove();
+    this.map = undefined;
   }
 
   private dessiner(liste: Incident[]) {
@@ -116,7 +115,7 @@ export class IncidentMap implements AfterViewInit, OnDestroy {
         radius: 11,
         color: '#ffffff',
         weight: 3,
-        fillColor: '#101828',
+        fillColor: '#0f172a',
         fillOpacity: 1,
       }).addTo(this.map);
       this.map.panTo([p.lat, p.lng]);

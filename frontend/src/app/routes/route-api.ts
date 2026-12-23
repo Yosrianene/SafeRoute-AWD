@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { keycloak } from '../keycloak';
-import { Favorite, Itinerary, ItineraryRequest, RouteHistory, RouteStats } from './route.model';
+import { Favorite, Itinerary, ItineraryRequest, RouteHistory } from './route.model';
 
 // Tous les appels à MS3 (route-service), via l'API Gateway.
 // MS3 lit l'utilisateur dans le token et refuse (403) les données des autres.
@@ -53,10 +53,6 @@ export class RouteApi {
 
   history(): Observable<RouteHistory[]> {
     return this.http.get<RouteHistory[]>(`${this.base}/history`);
-  }
-
-  stats(): Observable<RouteStats> {
-    return this.http.get<RouteStats>(`${this.base}/history/${this.moi()}/stats`);
   }
 
   recordTrip(itineraryId: number): Observable<RouteHistory> {

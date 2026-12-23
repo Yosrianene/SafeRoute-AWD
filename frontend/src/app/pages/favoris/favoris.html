@@ -1,10 +1,20 @@
+<app-page-titre
+  icone="⭐"
+  titre="Mes trajets & lieux favoris"
+  texte="Retrouvez vos destinations préférées pour démarrer votre itinéraire en 1 clic."
+>
+  <a class="btn btn-primary" routerLink="/app/dashboard">➕ Ajouter un favori depuis la carte</a>
+</app-page-titre>
+
 <div class="stack">
-  @if (error()) {
+  @if (error() || store.error(); as message) {
     <div class="alert alert-error" role="alert">
-      {{ error() }}
-      <button type="button" class="btn btn-outline btn-sm" (click)="error.set(''); load()">
-        Réessayer
-      </button>
+      {{ message }}
+      @if (store.error()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">
+          Réessayer
+        </button>
+      }
     </div>
   }
   @if (success()) {
@@ -15,60 +25,65 @@
     @if (liste.length) {
       <div class="favoris">
         @for (f of liste; track f.id) {
-          <article class="card stack">
-            <div class="titre">
-              <span class="icon-tile"><app-icon name="star" /></span>
-              <h2 class="card-title">{{ f.name }}</h2>
+          <article class="card">
+            <div class="photo">
+              <img [src]="f.photo" alt="" />
+              <span>⭐ Favori</span>
             </div>
-            @if (f.trajet; as t) {
-              <p class="muted">{{ t.startLocation }} → {{ t.endLocation }}</p>
-              <p>{{ t.distance | number: '1.0-1' }} km · {{ t.duration }} min</p>
-            }
-            <a
-              class="btn btn-primary"
-              routerLink="/app/itineraires"
-              [queryParams]="{ trajet: f.itineraryId }"
-              >Démarrer ce trajet</a
-            >
-            <div class="actions">
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                [disabled]="busy()"
-                (click)="trajetEffectue(f)"
-              >
-                Trajet effectué
-              </button>
-              <button
-                type="button"
-                class="btn btn-outline btn-sm"
-                [disabled]="busy()"
-                (click)="renommer(f)"
-              >
-                Renommer
-              </button>
-              <button
-                type="button"
-                class="btn-icon btn-icon-danger"
-                [attr.aria-label]="'Retirer ' + f.name + ' des favoris'"
-                [disabled]="busy()"
-                (click)="retirer(f)"
-              >
-                <app-icon name="trash" />
-              </button>
+            <div class="contenu">
+              <small class="categorie">{{ f.categorie }}</small>
+              <h2 [title]="f.name">{{ f.name }}</h2>
+              @if (f.trajet; as t) {
+                <p class="chemin">
+                  {{ t.startLocation }} <b aria-label="vers">➔</b> {{ t.endLocation }}
+                </p>
+                <p class="mesures">
+                  <span>📏 {{ t.distance | number: '1.0-1' }} km</span>
+                  <span>⏱️ {{ dureeTexte(t.duration) }}</span>
+                  <app-badge-securite [trajet]="t" />
+                </p>
+              }
+              <div class="actions">
+                <a
+                  class="btn btn-primary"
+                  routerLink="/app/dashboard"
+                  [queryParams]="{ trajet: f.itineraryId }"
+                  >🧭 Démarrer ce trajet</a
+                >
+                <button
+                  type="button"
+                  class="btn-icon"
+                  title="Renommer"
+                  [attr.aria-label]="'Renommer ' + f.name"
+                  [disabled]="busy()"
+                  (click)="renommer(f)"
+                >
+                  ✏️
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon-danger"
+                  title="Retirer"
+                  [attr.aria-label]="'Retirer ' + f.name + ' des favoris'"
+                  [disabled]="busy()"
+                  (click)="retirer(f)"
+                >
+                  <app-icon name="trash" [size]="18" />
+                </button>
+              </div>
             </div>
           </article>
         }
       </div>
     } @else {
       <div class="card empty">
-        <span class="icon-tile"><app-icon name="star" /></span>
-        <h2>Aucun favori</h2>
-        <p class="muted">Ajoutez un trajet avec l’étoile, depuis vos itinéraires.</p>
-        <a class="btn btn-primary" routerLink="/app/itineraires">Voir mes itinéraires</a>
+        <span class="icon-tile" aria-hidden="true">⭐</span>
+        <h2>Aucun favori enregistré</h2>
+        <p class="muted">Cherchez un trajet sur la carte, puis cliquez sur « ⭐ Favori ».</p>
+        <a class="btn btn-primary" routerLink="/app/dashboard">➕ Choisir un favori</a>
       </div>
     }
-  } @else if (!error()) {
+  } @else if (!store.error()) {
     <div class="card loading" role="status">Chargement de vos favoris…</div>
   }
 </div>

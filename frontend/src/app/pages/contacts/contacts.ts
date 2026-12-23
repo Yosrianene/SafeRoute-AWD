@@ -4,20 +4,23 @@ import { switchMap } from 'rxjs';
 import { httpErrorMessage } from '../../core/http-error';
 import { initials } from '../../core/labels';
 import { ContactResponse } from '../../core/models';
+import { SessionStore } from '../../core/session.store';
 import { UserApi } from '../../core/user-api';
 import { keycloak } from '../../keycloak';
 import { Icon } from '../../shared/icon';
+import { PageTitre } from '../../shared/page-titre';
 
 // Au moins un caractère visible : refuse un champ rempli seulement d'espaces
 const NOT_BLANK = /\S/;
 
 @Component({
   selector: 'app-contacts',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [Icon, PageTitre, ReactiveFormsModule],
   templateUrl: './contacts.html',
 })
 export class Contacts {
   private readonly api = inject(UserApi);
+  private readonly session = inject(SessionStore);
   private readonly fb = inject(NonNullableFormBuilder);
 
   // null = liste pas encore chargée (différent d'une liste vide)
@@ -74,6 +77,7 @@ export class Contacts {
       .subscribe({
         next: (contact) => {
           this.contacts.update((list) => [...(list ?? []), contact]);
+          this.session.load(); // compteur du tableau de bord
           this.form.reset();
           this.saving.set(false);
         },
@@ -94,6 +98,7 @@ export class Contacts {
       next: () => {
         this.contacts.update((list) => (list ?? []).filter((c) => c.id !== contact.id));
         this.deletingId.set(null);
+        this.session.load();
       },
       error: (err) => {
         this.error.set(httpErrorMessage(err));

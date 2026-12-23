@@ -7,52 +7,64 @@
     <a class="sidebar-logo" routerLink="/app/dashboard" (click)="closeMenu()"><app-logo /></a>
 
     <nav class="sidebar-nav" aria-label="Menu principal">
-      @for (item of menu; track item.link) {
-        <a
-          class="nav-item"
-          [routerLink]="item.link"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          (click)="closeMenu()"
-        >
-          <app-icon [name]="item.icon" /> <span>{{ item.label }}</span>
-        </a>
-      }
-
-      @if (adminMenu.length) {
-        <p class="nav-section">Administration</p>
-        @for (item of adminMenu; track item.link) {
+      @for (section of sections; track section.titre) {
+        @if (section.titre && section.items.length) {
+          <p class="nav-section">{{ section.titre }}</p>
+        }
+        @for (item of section.items; track item.link) {
           <a
             class="nav-item"
             [routerLink]="item.link"
+            [queryParams]="item.params"
             routerLinkActive="active"
             ariaCurrentWhenActive="page"
             (click)="closeMenu()"
           >
-            <app-icon [name]="item.icon" /> <span>{{ item.label }}</span>
+            <span aria-hidden="true">{{ item.icone }}</span> <span>{{ item.label }}</span>
+            @if (compteurs()[item.link]; as c) {
+              @if (c.nombre) {
+                <span class="nav-compteur" [class]="c.couleur">{{ c.nombre }}</span>
+              }
+            }
           </a>
         }
       }
-
-      <p class="nav-section">Autres services</p>
-      @for (service of otherServices; track service.slug) {
-        <a
-          class="nav-item"
-          routerLink="/app/soon"
-          [queryParams]="{ service: service.slug }"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ariaCurrentWhenActive="page"
-          (click)="closeMenu()"
-        >
-          <app-icon [name]="service.icon" /> <span>{{ service.label }}</span>
-        </a>
-      }
     </nav>
 
-    <button type="button" class="nav-item nav-logout" (click)="logout()">
-      <app-icon name="logout" /> <span>Déconnexion</span>
-    </button>
+    <div class="services" aria-label="État des services">
+      @for (s of services(); track s.nom) {
+        <div>
+          <span>{{ s.nom }}</span>
+          @if (s.ok === null) {
+            <span class="badge badge-neutral">…</span>
+          } @else if (s.ok) {
+            <span class="badge badge-success">En ligne</span>
+          } @else {
+            <span class="badge badge-danger">Indisponible</span>
+          }
+        </div>
+      }
+      <button type="button" class="btn btn-primary btn-sm" (click)="actualiser()">
+        🔄 Actualiser
+      </button>
+    </div>
+
+    <div class="sidebar-user">
+      <span class="avatar" aria-hidden="true">{{ avatar() }}</span>
+      <div class="topbar-identity">
+        <strong>{{ user() }}</strong>
+        <span class="muted">{{ role }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn-icon deconnexion"
+        title="Déconnexion"
+        aria-label="Déconnexion"
+        (click)="logout()"
+      >
+        <app-icon name="logout" />
+      </button>
+    </div>
   </aside>
 
   <div class="shell-main">
@@ -65,15 +77,48 @@
       >
         <app-icon name="menu" />
       </button>
-      <h1 class="topbar-title">{{ title() }}</h1>
-      <div class="topbar-user">
-        <span class="avatar" aria-hidden="true">{{ avatar }}</span>
-        <div class="topbar-identity">
-          <strong>{{ user }}</strong>
-          <span class="muted">{{ role }}</span>
-        </div>
+
+      <div class="recherche-globale">
+        <span aria-hidden="true">🔍</span>
+        <app-lieu-field
+          champId="recherche-globale"
+          label="Rechercher un lieu"
+          exemple="Rechercher un lieu, une adresse en Tunisie…"
+          [nom]="recherche()"
+          (texte)="recherche.set($event)"
+          (lieu)="allerVers($event)"
+        />
+        <kbd>Ctrl + K</kbd>
+      </div>
+
+      <div class="topbar-outils">
+        <button type="button" class="pastille bleu" (click)="voix.tester()">
+          🔊 Tester le son
+        </button>
+        <button type="button" class="pastille ambre secondaire" (click)="voix.bip()">
+          🔔 Beep
+        </button>
+        <span class="pastille secondaire">🎤 {{ voix.diagnostic() }}</span>
+        <span class="pastille" role="status">{{ etatGlobal() }}</span>
+        <a class="topbar-user" routerLink="/app/profile">
+          <span class="avatar" aria-hidden="true">{{ avatar() }}</span>
+          <span class="topbar-identity">
+            <strong>{{ user() }}</strong>
+            <span class="muted">{{ role }}</span>
+          </span>
+        </a>
       </div>
     </header>
+
+    @if (voix.phrase(); as phrase) {
+      <div class="hud" role="status">
+        <span class="onde" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>
+          <small>GUIDAGE VOCAL GPS</small>
+          {{ phrase }}
+        </span>
+      </div>
+    }
 
     <main class="page">
       <router-outlet />

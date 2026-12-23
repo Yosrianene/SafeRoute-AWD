@@ -1,49 +1,57 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IncidentMap } from '../../incidents/incident-map';
-import { STATUTS, TYPES_INCIDENT, typeLabel } from '../../incidents/incident.model';
+import {
+  TYPES_INCIDENT,
+  graviteBadge,
+  graviteLabel,
+  typeLabel,
+} from '../../incidents/incident.model';
 import { IncidentStore } from '../../incidents/incident.store';
 import { isAdmin } from '../../keycloak';
-import { Icon, IconName } from '../../shared/icon';
 
-// Vue d'ensemble des incidents (MS2) : compteurs, carte, incidents récents, répartition par type.
-// Identique pour le citoyen et l'administrateur, qui a en plus le lien vers la modération.
+const COULEURS = ['#ef4444', '#f59e0b', '#3b82f6', '#10b981']; // même ordre que TYPES_INCIDENT
+const SEMAINE_MS = 7 * 24 * 3600 * 1000;
+
+// Incidents récents et activité communautaire (MS2), sous la carte du tableau de bord.
 @Component({
   selector: 'app-incident-overview',
-  imports: [DatePipe, RouterLink, Icon, IncidentMap],
+  imports: [DatePipe, RouterLink],
   templateUrl: './incident-overview.html',
   styleUrl: './incident-overview.css',
 })
 export class IncidentOverview {
   protected readonly store = inject(IncidentStore);
   protected readonly admin = isAdmin();
-  protected readonly statuts = STATUTS;
   protected readonly typeLabel = typeLabel;
+  protected readonly graviteLabel = graviteLabel;
+  protected readonly graviteBadge = graviteBadge;
 
-  protected readonly compteurs = computed<{ label: string; icon: IconName; valeur: number }[]>(
-    () => {
-      const incidents = this.store.incidents();
-      const parStatut = (status: string) => incidents.filter((i) => i.status === status).length;
-      return [
-        { label: 'Signalements', icon: 'flag', valeur: incidents.length },
-        { label: 'En attente', icon: 'clock', valeur: parStatut('EN_ATTENTE') },
-        { label: 'Validés', icon: 'shield', valeur: parStatut('VALIDE') },
-        { label: 'Rejetés', icon: 'alert', valeur: parStatut('REJETE') },
-      ];
-    },
+  protected readonly semaine = signal(false);
+  // Un signalement rejeté n'est pas un incident
+  private readonly reels = computed(() =>
+    this.store.incidents().filter((i) => i.status !== 'REJETE'),
   );
 
   protected readonly recents = computed(() =>
-    [...this.store.incidents()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5),
+    [...this.reels()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4),
   );
 
-  protected readonly parType = computed(() => {
-    const incidents = this.store.incidents();
-    return TYPES_INCIDENT.map((type) => {
-      const nombre = incidents.filter((i) => i.type === type.key).length;
-      const pourcent = incidents.length ? Math.round((nombre * 100) / incidents.length) : 0;
-      return { ...type, nombre, pourcent };
+  protected readonly periode = computed(() =>
+    this.semaine()
+      ? this.reels().filter((i) => Date.now() - Date.parse(i.date) < SEMAINE_MS)
+      : this.reels(),
+  );
+
+  protected readonly parts = computed(() => {
+    const total = this.periode().length;
+    let debut = 0;
+    return TYPES_INCIDENT.map((type, rang) => {
+      const nombre = this.periode().filter((i) => i.type === type.key).length;
+      const pourcent = total ? (nombre * 100) / total : 0;
+      const part = { ...type, nombre, pourcent, debut, couleur: COULEURS[rang] };
+      debut += pourcent;
+      return part;
     });
   });
 

@@ -12,7 +12,7 @@ import { Shell } from './pages/shell/shell';
 const soonTitle: ResolveFn<string> = (route) =>
   findOtherService(route.queryParamMap.get('service'))?.label ?? 'Bientôt disponible';
 
-// "title" sert à la fois à l'onglet du navigateur et à la barre du haut (voir shell.ts)
+// "title" est le titre de l'onglet du navigateur
 export const routes: Routes = [
   // Pages publiques (thème sombre), chargées à la demande
   {

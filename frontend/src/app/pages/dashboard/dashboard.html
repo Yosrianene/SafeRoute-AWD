@@ -1,99 +1,363 @@
+<header class="page-titre">
+  <div>
+    <h1>Bonjour, {{ session.home()?.firstName || user }} ! 👋</h1>
+    <p>Voici un aperçu de la sécurité routière et de la navigation GPS aujourd’hui.</p>
+  </div>
+</header>
+
 <div class="stack">
-  <section class="welcome">
-    <h2>Bonjour {{ home()?.firstName || user }} !</h2>
-    <p>Voici un aperçu de vos trajets et des incidents signalés sur SafeRoute.</p>
-  </section>
-
-  <app-trajet-overview />
-
-  <!-- Hors du profil : reste visible même si user-service ne répond pas -->
-  <app-incident-overview />
-
-  @if (loading()) {
-    <div class="card loading" role="status">Chargement de votre tableau de bord…</div>
-  }
-
-  @if (error()) {
+  @if (error() || store.error(); as message) {
     <div class="alert alert-error" role="alert">
-      {{ error() }}
-      <button type="button" class="btn btn-outline btn-sm" (click)="load()">Réessayer</button>
+      {{ message }}
+      @if (store.error()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">
+          Réessayer
+        </button>
+      }
     </div>
   }
-
-  @if (home(); as h) {
-    <h2 class="card-title">Mon compte</h2>
-    <section class="card-grid">
-      <article class="card info-card">
-        <span class="icon-tile"><app-icon name="user" /></span>
-        <div>
-          <p class="label">Prénom</p>
-          <p class="value">{{ h.firstName || 'Non renseigné' }}</p>
-        </div>
-      </article>
-
-      <article class="card info-card">
-        <span class="icon-tile"><app-icon name="pin" /></span>
-        <div>
-          <p class="label">Ville</p>
-          <p class="value">{{ h.city || 'Non renseignée' }}</p>
-        </div>
-      </article>
-
-      <article class="card info-card">
-        <span class="icon-tile"><app-icon name="compass" /></span>
-        <div>
-          <p class="label">Mode préféré</p>
-          <p class="value">{{ modeLabel(h.preferredMode) }}</p>
-          @if (h.avoidNight) {
-            <p class="hint">Évite les trajets de nuit</p>
-          }
-        </div>
-      </article>
-
-      <article class="card info-card">
-        <span class="icon-tile"><app-icon name="shield" /></span>
-        <div>
-          <p class="label">Rôle</p>
-          <p class="value">{{ roleLabel(h.role) }}</p>
-          <!-- Le rôle en base (MS1) et celui du token Keycloak peuvent être différents -->
-          @if ((h.role === 'ADMIN') !== admin) {
-            <p class="hint">Rôle du token Keycloak : {{ roleLabel(admin ? 'ADMIN' : 'USER') }}</p>
-          }
-        </div>
-      </article>
-
-      <a class="card info-card" routerLink="/app/contacts">
-        <span class="icon-tile"><app-icon name="phone" /></span>
-        <div>
-          <p class="label">Contacts d’urgence</p>
-          <p class="value">{{ h.emergencyContactCount }}</p>
-          @if (h.emergencyContactCount === 0) {
-            <p class="hint">Ajoutez un premier contact</p>
-          }
-        </div>
-      </a>
-    </section>
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
   }
 
-  <!-- Hors du bloc précédent : un admin garde l'accès même si son profil ne charge pas -->
-  @if (admin) {
-    <section class="card-grid">
-      <a class="card info-card" routerLink="/app/users">
-        <span class="icon-tile"><app-icon name="users" /></span>
+  <section class="compteurs" aria-label="Mes compteurs">
+    <a class="card compteur" routerLink="/app/itineraires">
+      <span class="tuile vert" aria-hidden="true">🛡️</span>
+      <span>
+        <span class="muted">Itinéraires enregistrés</span>
+        <strong>{{ store.itineraires()?.length ?? '—' }}</strong>
+        <small class="vert">↑ Trajets planifiés</small>
+      </span>
+    </a>
+    <a class="card compteur" routerLink="/app/favoris">
+      <span class="tuile ambre" aria-hidden="true">⭐</span>
+      <span>
+        <span class="muted">Trajets favoris</span>
+        <strong>{{ store.favoris()?.length ?? '—' }}</strong>
+        <small class="ambre">⭐ Accès rapide</small>
+      </span>
+    </a>
+    <a class="card compteur" routerLink="/app/historique">
+      <span class="tuile rouge" aria-hidden="true">🚗</span>
+      <span>
+        <span class="muted">Historique trajets</span>
+        <strong>{{ store.historique()?.length ?? '—' }}</strong>
+        <small class="bleu">🕒 Déplacements enregistrés</small>
+      </span>
+    </a>
+    <a class="card compteur" routerLink="/app/contacts">
+      <span class="tuile bleu" aria-hidden="true">🆘</span>
+      <span>
+        <span class="muted">Contacts d’urgence</span>
+        <strong>{{ session.home()?.emergencyContactCount ?? '—' }}</strong>
+        <small class="rouge">Personnes à prévenir</small>
+      </span>
+    </a>
+  </section>
+
+  <div class="espace">
+    <div class="stack">
+      <div class="carte">
+        <app-route-map
+          [interactif]="true"
+          [icone]="iconeMode()"
+          [depart]="depart()"
+          [arrivee]="arrivee()"
+          [trajets]="trajets()"
+          [choisi]="choisi()"
+          [incidents]="surCarte()"
+          [position]="guidage.position()"
+          (localiser)="maPosition()"
+          (pointChoisi)="choisirSurCarte($event)"
+          (trajetChoisi)="choisir($event)"
+        />
+        @if (trajet() && guidage.etat() === 'arret') {
+          <button type="button" class="demarrer" (click)="guider(false)">
+            🧭 Démarrer le guidage GPS avec voix
+          </button>
+        }
+      </div>
+      <app-incident-overview />
+    </div>
+
+    <aside class="stack panneau">
+      @if (guidage.erreur()) {
+        <div class="alert alert-error" role="alert">{{ guidage.erreur() }}</div>
+      }
+
+      @if (guidage.etat() === 'arret') {
+        <form class="card" (ngSubmit)="chercher()">
+          <div class="modes" role="group" aria-label="Moyen de transport">
+            @for (m of modes; track m.value) {
+              <button
+                type="button"
+                [class.actif]="m.value === mode()"
+                [attr.aria-pressed]="m.value === mode()"
+                [attr.aria-label]="m.label"
+                [title]="m.label"
+                (click)="changerMode(m.value)"
+              >
+                <span aria-hidden="true">{{ m.icone }}</span>
+                <small>{{ dureeMode(m.value) }}</small>
+              </button>
+            }
+          </div>
+
+          <div class="lieux">
+            <div class="lieu">
+              <i class="point"></i>
+              <div>
+                <small>Départ</small>
+                <app-lieu-field
+                  champId="depart"
+                  label="Départ"
+                  exemple="Votre position ou un lieu"
+                  [nom]="departNom()"
+                  (texte)="placer('depart', $event, null)"
+                  (lieu)="choisirLieu('depart', $event)"
+                />
+              </div>
+              <button
+                type="button"
+                class="position"
+                title="Ma position"
+                aria-label="Ma position"
+                (click)="maPosition()"
+              >
+                <app-icon name="locate" [size]="18" />
+              </button>
+            </div>
+            <div class="separation">
+              <button
+                type="button"
+                title="Inverser départ et destination"
+                aria-label="Inverser départ et destination"
+                (click)="inverser()"
+              >
+                ⇅
+              </button>
+            </div>
+            <div class="lieu">
+              <i class="point rouge"></i>
+              <div>
+                <small>Destination</small>
+                <app-lieu-field
+                  champId="arrivee"
+                  label="Destination"
+                  exemple="Où souhaitez-vous aller ?"
+                  [nom]="arriveeNom()"
+                  (texte)="placer('arrivee', $event, null)"
+                  (lieu)="choisirLieu('arrivee', $event)"
+                />
+              </div>
+            </div>
+          </div>
+          @if ((departNom() && !depart()) || (arriveeNom() && !arrivee())) {
+            <p class="field-error">Choisissez un lieu proposé ou un point sur la carte.</p>
+          }
+
+          <div class="ligne">
+            <small class="surtitre">Options de conduite sécurisée</small>
+            <span class="badge badge-success">{{ nombreActifs() }} actif(s)</span>
+          </div>
+          <div class="options">
+            @for (o of options; track o.titre) {
+              <button
+                type="button"
+                [class.actif]="o.actif()"
+                [attr.aria-pressed]="o.actif()"
+                (click)="basculer(o)"
+              >
+                <span aria-hidden="true">{{ o.icone }}</span>
+                <span>
+                  <strong>{{ o.titre }}</strong>
+                  <small>{{ o.texte }}</small>
+                </span>
+                @if (o.actif()) {
+                  <b aria-hidden="true">✓</b>
+                }
+              </button>
+            }
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-block"
+            [disabled]="!pret() || recherche()"
+          >
+            {{ recherche() ? 'Calcul du trajet le plus sûr…' : 'Rechercher un itinéraire ➔' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline btn-block"
+            [disabled]="!trajet()"
+            (click)="guider(false)"
+          >
+            🔊 Démarrer le guidage GPS en direct
+          </button>
+        </form>
+      } @else {
+        <section class="card guidage">
+          <small class="surtitre">
+            {{ guidage.simulation() ? 'Simulation du trajet' : 'Guidage GPS en direct' }}
+          </small>
+          @if (guidage.etat() === 'arrive') {
+            <p class="consigne" aria-live="polite">🏁 Vous êtes arrivé à destination</p>
+          } @else if (guidage.position()) {
+            <p class="distance">{{ distanceTexte(guidage.distanceEtapeM()) }}</p>
+            <p class="consigne" aria-live="polite">
+              {{ guidage.prochaine()?.icone }} <bdi>{{ guidage.prochaine()?.texte }}</bdi>
+            </p>
+            <p>Reste {{ distanceTexte(guidage.resteM()) }}</p>
+          } @else {
+            <p class="consigne">Recherche de votre position…</p>
+          }
+          @if (guidage.horsTrajet()) {
+            <div class="alert alert-error" role="alert">
+              Vous avez quitté le trajet.
+              <button type="button" class="btn btn-outline btn-sm" (click)="recalculer()">
+                Recalculer
+              </button>
+            </div>
+          }
+          @if (guidage.etat() === 'arrive') {
+            <button
+              type="button"
+              class="btn btn-primary btn-block"
+              [disabled]="busy()"
+              (click)="terminer()"
+            >
+              Ajouter à l’historique
+            </button>
+          }
+          <div class="actions">
+            <button type="button" class="btn btn-outline btn-sm" (click)="voix.basculer()">
+              {{ voix.active() ? '🔇 Couper la voix' : '🔊 Activer la voix' }}
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" (click)="guidage.arreter()">
+              {{ guidage.etat() === 'arrive' ? 'Fermer' : 'Arrêter' }}
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (trajets().length) {
+        <section class="card">
+          <div class="ligne">
+            <h2 class="card-title">Itinéraires suggérés</h2>
+            @if (choisi() === recommande()) {
+              <span class="badge badge-success">Meilleur choix</span>
+            }
+          </div>
+          @for (t of trajets(); track $index) {
+            @let s = securites()[$index];
+            <article class="suggestion" [class.actif]="$index === choisi()">
+              <button
+                type="button"
+                class="resume"
+                [attr.aria-pressed]="$index === choisi()"
+                (click)="choisir($index)"
+              >
+                <span aria-hidden="true">{{ s.points ? '⚠️' : iconeMode() }}</span>
+                <strong
+                  >via <bdi>{{ t.resume || 'rues locales' }}</bdi></strong
+                >
+                <span class="temps">
+                  <b>{{ dureeTexte(t.dureeMin) }}</b>
+                  <small>{{ t.distanceKm | number: '1.0-1' }} km</small>
+                </span>
+              </button>
+
+              @if (incidentStore.error()) {
+                <span class="badge badge-neutral">Sécurité inconnue</span>
+              } @else {
+                <div class="indice">
+                  <div class="ligne">
+                    <small class="surtitre">Indice de sécurité routière</small>
+                    <strong>{{ s.indice }}%</strong>
+                  </div>
+                  <div class="piste">
+                    <div [class]="'n-' + s.niveau" [style.width.%]="s.indice"></div>
+                  </div>
+                </div>
+                <div class="actions">
+                  <span [class]="risques[s.niveau].badge"
+                    >{{ risques[s.niveau].label }} · {{ s.incidents.length }} incident(s)</span
+                  >
+                  @if (t.peage) {
+                    <span class="badge badge-warning">💰 Péage</span>
+                  } @else if (sansPeage()) {
+                    <span class="badge badge-success">💰 Zéro péage</span>
+                  }
+                  @if (sansAutoroute() && !t.autoroute) {
+                    <span class="badge badge-bleu">🚫 Hors autoroute</span>
+                  }
+                </div>
+              }
+
+              @if ($index === choisi()) {
+                @for (i of dangers(); track i.id) {
+                  <small class="muted"
+                    >{{ typeLabel(i.type) }} {{ i.description ? '— ' + i.description : '' }}</small
+                  >
+                }
+                <details>
+                  <summary>Détails : {{ t.etapes.length }} étapes</summary>
+                  <ol>
+                    @for (e of t.etapes; track $index) {
+                      <li>
+                        <span aria-hidden="true">{{ e.icone }}</span> <bdi>{{ e.texte }}</bdi>
+                      </li>
+                    }
+                  </ol>
+                </details>
+                @if (guidage.etat() === 'arret') {
+                  <div class="actions">
+                    <button type="button" class="btn btn-outline btn-sm" (click)="guider(true)">
+                      ▶ Aperçu
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      [disabled]="busy()"
+                      (click)="enregistrer()"
+                    >
+                      💾 Enregistrer
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      [disabled]="busy()"
+                      (click)="ajouterFavori()"
+                    >
+                      ⭐ Favori
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      [disabled]="busy()"
+                      (click)="terminer()"
+                    >
+                      ✓ Trajet effectué
+                    </button>
+                  </div>
+                }
+              }
+            </article>
+          }
+          <small class="muted">
+            Indice calculé avec les incidents validés à moins de 200 m du trajet.
+          </small>
+        </section>
+      }
+
+      <section class="card sos">
         <div>
-          <p class="label">Administration</p>
-          <p class="value">Gestion des utilisateurs</p>
-          <p class="hint">Bloquer, débloquer, changer les rôles</p>
+          <h2 class="card-title">Besoin d’aide immédiate ?</h2>
+          <small class="muted">Retrouvez vos contacts d’urgence et appelez-les.</small>
         </div>
-      </a>
-      <a class="card info-card" routerLink="/app/itineraires-citoyens">
-        <span class="icon-tile"><app-icon name="map" /></span>
-        <div>
-          <p class="label">Administration</p>
-          <p class="value">Itinéraires des citoyens</p>
-          <p class="hint">Consulter et supprimer les itinéraires</p>
-        </div>
-      </a>
-    </section>
-  }
+        <a routerLink="/app/contacts" aria-label="SOS : ouvrir mes contacts d’urgence">SOS</a>
+      </section>
+    </aside>
+  </div>
 </div>

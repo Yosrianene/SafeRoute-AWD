@@ -13,13 +13,14 @@ import { Itinerary, RISQUES, Trajet } from '../../routes/route.model';
 import { evaluerSecurite } from '../../routes/securite';
 import { TraceApi } from '../../routes/trace-api';
 import { Icon, IconName } from '../../shared/icon';
+import { PageTitre } from '../../shared/page-titre';
 
 type Ligne = Itinerary & { citoyen: string };
 
 // Itinéraires de tous les utilisateurs (MS3), avec leur nom (MS1) et les incidents proches (MS2).
 @Component({
   selector: 'app-admin-itineraires',
-  imports: [DatePipe, DecimalPipe, Icon, RouteMap],
+  imports: [DatePipe, DecimalPipe, Icon, PageTitre, RouteMap],
   templateUrl: './admin-itineraires.html',
   styles: `
     .carte {

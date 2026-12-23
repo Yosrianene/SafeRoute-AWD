@@ -1,106 +1,82 @@
+<app-page-titre
+  icone="🕒"
+  titre="Historique des déplacements"
+  texte="Journal de vos trajets récents avec durées et dates de passage."
+>
+  @if (trajets()?.length) {
+    <button type="button" class="btn btn-neutre" (click)="exporter()">📄 Exporter (CSV)</button>
+    <button type="button" class="btn btn-neutre" [disabled]="busy()" (click)="toutEffacer()">
+      🧹 Tout effacer
+    </button>
+  }
+  <a class="btn btn-primary" routerLink="/app/dashboard">🗺️ Retour à la carte</a>
+</app-page-titre>
+
 <div class="stack">
-  @if (error()) {
+  @if (error() || store.error(); as message) {
     <div class="alert alert-error" role="alert">
-      {{ error() }}
-      <button type="button" class="btn btn-outline btn-sm" (click)="error.set(''); load()">
-        Réessayer
-      </button>
+      {{ message }}
+      @if (store.error()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">
+          Réessayer
+        </button>
+      }
     </div>
   }
 
   @if (trajets(); as liste) {
     @if (liste.length) {
-      @if (stats(); as s) {
-        <section class="card-grid" aria-label="Statistiques de vos trajets">
-          <article class="card info-card">
-            <span class="icon-tile"><app-icon name="map" /></span>
-            <div>
-              <p class="label">Trajets</p>
-              <p class="value">{{ s.totalTrips }}</p>
+      <p class="muted">
+        {{ liste.length }} trajet(s) · {{ totalKm() | number: '1.0-1' }} km ·
+        {{ dureeTexte(totalMin()) }} au total
+      </p>
+      <ul class="historique">
+        @for (h of liste; track h.id) {
+          <li class="card">
+            <span class="numero" aria-hidden="true">🧭 {{ $index + 1 }}</span>
+            <div class="infos">
+              <strong>
+                {{ h.trajet?.startLocation ?? 'Trajet supprimé' }}
+                @if (h.trajet; as t) {
+                  <b aria-label="vers">➔</b> <span class="arrivee">{{ t.endLocation }}</span>
+                }
+              </strong>
+              <span class="etiquettes">
+                <span class="badge badge-neutral">⏱️ {{ dureeTexte(h.durationMinutes) }}</span>
+                @if (h.trajet; as t) {
+                  <span class="badge badge-bleu">📏 {{ t.distance | number: '1.0-1' }} km</span>
+                  <app-badge-securite [trajet]="t" />
+                }
+              </span>
             </div>
-          </article>
-          <article class="card info-card">
-            <span class="icon-tile"><app-icon name="compass" /></span>
-            <div>
-              <p class="label">Distance totale</p>
-              <p class="value">{{ s.totalDistanceKm | number: '1.0-1' }} km</p>
-            </div>
-          </article>
-          <article class="card info-card">
-            <span class="icon-tile"><app-icon name="clock" /></span>
-            <div>
-              <p class="label">Durée totale</p>
-              <p class="value">{{ s.totalDurationMinutes }} min</p>
-            </div>
-          </article>
-          <article class="card info-card">
-            <span class="icon-tile"><app-icon name="pin" /></span>
-            <div>
-              <p class="label">Destination fréquente</p>
-              <p class="value">{{ s.mostFrequentDestination }}</p>
-            </div>
-          </article>
-        </section>
-      }
-
-      <div class="toolbar">
-        <button type="button" class="btn btn-outline" (click)="exporter()">Exporter (CSV)</button>
-        <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="toutEffacer()">
-          Tout effacer
-        </button>
-      </div>
-
-      <div class="card table-card">
-        <div class="table-scroll">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Trajet</th>
-                <th scope="col">Date</th>
-                <th scope="col">Durée</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (h of liste; track h.id) {
-                <tr>
-                  <td>{{ h.nom }}</td>
-                  <td>{{ h.traveledAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>{{ h.durationMinutes ?? '—' }} min</td>
-                  <td>
-                    <div class="actions">
-                      <a
-                        class="btn btn-outline btn-sm"
-                        routerLink="/app/itineraires"
-                        [queryParams]="{ trajet: h.itineraryId }"
-                        >Refaire</a
-                      >
-                      <button
-                        type="button"
-                        class="btn-icon btn-icon-danger"
-                        [attr.aria-label]="'Supprimer le trajet ' + h.nom"
-                        [disabled]="busy()"
-                        (click)="supprimer(h)"
-                      >
-                        <app-icon name="trash" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
+            <span class="muted date">📅 {{ h.traveledAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <a
+              class="btn btn-bleu btn-sm"
+              routerLink="/app/dashboard"
+              [queryParams]="{ trajet: h.itineraryId }"
+              >🔄 Refaire</a
+            >
+            <button
+              type="button"
+              class="btn-icon btn-icon-danger"
+              [attr.aria-label]="'Supprimer le trajet ' + ($index + 1)"
+              [disabled]="busy()"
+              (click)="supprimer(h)"
+            >
+              <app-icon name="trash" [size]="18" />
+            </button>
+          </li>
+        }
+      </ul>
     } @else {
       <div class="card empty">
-        <span class="icon-tile"><app-icon name="clock" /></span>
-        <h2>Aucun trajet effectué</h2>
-        <p class="muted">Utilisez « Trajet effectué » dans vos itinéraires ou vos favoris.</p>
-        <a class="btn btn-primary" routerLink="/app/itineraires">Voir mes itinéraires</a>
+        <span class="icon-tile" aria-hidden="true">🕒</span>
+        <h2>Aucun déplacement enregistré</h2>
+        <p class="muted">Lancez un guidage GPS sur la carte : le trajet s’ajoute à l’arrivée.</p>
+        <a class="btn btn-primary" routerLink="/app/dashboard">➕ Planifier un trajet</a>
       </div>
     }
-  } @else if (!error()) {
+  } @else if (!store.error()) {
     <div class="card loading" role="status">Chargement de votre historique…</div>
   }
 </div>
