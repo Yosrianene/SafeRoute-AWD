@@ -3,10 +3,11 @@ package com.saferoute.feedback;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +27,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests de l'API /api/feedbacks (MS6).
  * - MockMvc : appels HTTP simulés, sans démarrer de vrai serveur.
  * - jwt() (spring-security-test) : faux token, sans Keycloak, avec le rôle voulu.
- * - @Transactional : chaque test est annulé à la fin, rien ne reste dans la base feedback_db.
+ * - @Transactional : chaque test est annulé à la fin.
+ * - Profil "test" : base H2 en mémoire (src/test/resources/application-test.properties), sans MySQL.
  * - Eureka et la vérification des cibles (MS2/MS3/MS5) sont désactivés.
- * Prérequis : MySQL démarré (XAMPP).
  */
-@SpringBootTest(properties = {"eureka.client.enabled=false", "feedback.verification-cibles=false"})
+@SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Transactional
 class FeedbackControllerTest {
@@ -116,6 +118,16 @@ class FeedbackControllerTest {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/feedbacks/" + id).with(citoyen("u1")))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void liste_contenuEtPagination() throws Exception {
+        String c = cible();
+        creer("u1", c, 5);
+        mvc.perform(get("/api/feedbacks").param("cibleId", c).with(citoyen("u1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].cibleId").value(c))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
     }
 
     @Test

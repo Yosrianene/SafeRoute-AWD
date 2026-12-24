@@ -1,6 +1,5 @@
 package com.saferoute.feedback.config;
 
-import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,7 +18,7 @@ import java.util.Map;
 /**
  * Chaque microservice revalide le JWT (défense en profondeur).
  * Keycloak range les rôles dans realm_access.roles : le convertisseur les transforme
- * en ROLE_USER / ROLE_ADMIN, sinon hasRole('ADMIN') refuse tout le monde.
+ * en ROLE_USER / ROLE_ADMIN, sinon un contrôle de rôle ADMIN refuse tout le monde.
  */
 @Configuration
 @EnableMethodSecurity
@@ -30,10 +29,9 @@ public class SecurityConfig {
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
-                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .antMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // Actuator lisible sans token (atelier Observabilite) ; modification des logs reservee aux connectes
-                .requestMatchers(HttpMethod.GET, "/actuator/**").permitAll()
+                .antMatchers(HttpMethod.GET, "/actuator/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(keycloakConverter())));
         return http.build();

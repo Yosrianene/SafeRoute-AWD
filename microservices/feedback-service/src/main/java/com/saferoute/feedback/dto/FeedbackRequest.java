@@ -1,7 +1,7 @@
 package com.saferoute.feedback.dto;
 
 import com.saferoute.feedback.entity.TypeCible;
-import jakarta.validation.constraints.*;
+import javax.validation.constraints.*;
 
 public record FeedbackRequest(@NotNull TypeCible typeCible,
                               @NotBlank @Size(max = 36) String cibleId,

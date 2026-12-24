@@ -6,9 +6,8 @@ import com.saferoute.feedback.entity.TypeCible;
 import com.saferoute.feedback.service.FeedbackService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
+import javax.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,9 +36,9 @@ public class FeedbackController {
 
     @GetMapping
     @Operation(summary = "Lister (?typeCible=&cibleId=&page=&size=)")
-    public Page<FeedbackDto> list(@RequestParam(required = false) TypeCible typeCible,
-                                  @RequestParam(required = false) String cibleId, Pageable pageable) {
-        return service.list(typeCible, cibleId, pageable).map(FeedbackDto::from);
+    public PageDto<FeedbackDto> list(@RequestParam(required = false) TypeCible typeCible,
+                                     @RequestParam(required = false) String cibleId, Pageable pageable) {
+        return PageDto.from(service.list(typeCible, cibleId, pageable).map(FeedbackDto::from));
     }
 
     @GetMapping("/stats")
