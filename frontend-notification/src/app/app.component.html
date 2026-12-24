@@ -1,0 +1,193 @@
+<!-- ═══════════════════════════════════════════════════════════════════════
+     SafeRoute — Notification Service MS7 Frontend
+  ═══════════════════════════════════════════════════════════════════════ -->
+
+<!-- Toast -->
+<div class="toast" *ngIf="toastMessage">{{ toastMessage }}</div>
+
+<div class="layout">
+
+  <!-- ── Sidebar ────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🔔</div>
+      <div class="logo-text">
+        <span class="logo-name">SafeRoute</span>
+        <span class="logo-sub">Notifications MS7</span>
+      </div>
+    </div>
+
+    <!-- User card -->
+    <div class="user-card">
+      <div class="user-avatar">{{ userName.charAt(0).toUpperCase() }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ userName }}</div>
+        <div class="user-email">{{ userEmail }}</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+      <button class="nav-item" [class.active]="currentNav === 'dashboard'" (click)="switchNav('dashboard')">
+        <span class="nav-icon">📊</span><span>Dashboard</span>
+      </button>
+      <button class="nav-item" [class.active]="currentNav === 'notifications'" (click)="switchNav('notifications')">
+        <span class="nav-icon">🔔</span><span>Notifications</span>
+        <span class="badge" *ngIf="unreadCount > 0">{{ unreadCount }}</span>
+      </button>
+      <button class="nav-item" [class.active]="currentNav === 'subscriptions'" (click)="switchNav('subscriptions')">
+        <span class="nav-icon">📍</span><span>Mes zones</span>
+      </button>
+    </nav>
+
+    <!-- Status -->
+    <div class="status-panel">
+      <div class="status-row">
+        <span class="status-dot" [class.up]="isBackendUp"></span>
+        <span>Notification API</span>
+        <span class="status-badge" [class.up]="isBackendUp">{{ isBackendUp ? 'UP' : 'DOWN' }}</span>
+      </div>
+      <div class="status-row">
+        <span class="status-dot" [class.up]="isEurekaUp"></span>
+        <span>Eureka</span>
+        <span class="status-badge" [class.up]="isEurekaUp">{{ isEurekaUp ? 'UP' : 'DOWN' }}</span>
+      </div>
+    </div>
+
+    <button class="btn-logout" (click)="logout()">🚪 Déconnexion</button>
+  </aside>
+
+  <!-- ── Main ───────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- ══ DASHBOARD ══════════════════════════════════════════════════════ -->
+    <div *ngIf="currentNav === 'dashboard'">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+        <p class="page-sub">Vue d'ensemble de vos notifications SafeRoute</p>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpi-grid" *ngIf="stats">
+        <div class="kpi-card">
+          <div class="kpi-value">{{ stats.totalNotifications }}</div>
+          <div class="kpi-label">Total</div>
+        </div>
+        <div class="kpi-card unread">
+          <div class="kpi-value">{{ stats.unreadCount }}</div>
+          <div class="kpi-label">Non lues</div>
+        </div>
+        <div class="kpi-card read">
+          <div class="kpi-value">{{ stats.readCount }}</div>
+          <div class="kpi-label">Lues</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">{{ stats.archivedCount }}</div>
+          <div class="kpi-label">Archivées</div>
+        </div>
+      </div>
+
+      <!-- Types -->
+      <div class="type-grid" *ngIf="stats">
+        <div class="type-card"><span class="type-icon">🆘</span><span class="type-label">SOS</span><span class="type-count">{{ stats.incidentNearbyCount }}</span></div>
+        <div class="type-card"><span class="type-icon">🚨</span><span class="type-label">Incidents</span><span class="type-count">{{ stats.incidentNearbyCount }}</span></div>
+        <div class="type-card"><span class="type-icon">⚠️</span><span class="type-label">Déviations</span><span class="type-count">{{ stats.routeDeviationCount }}</span></div>
+        <div class="type-card"><span class="type-icon">🔔</span><span class="type-label">Alertes</span><span class="type-count">{{ stats.alertCreatedCount }}</span></div>
+        <div class="type-card"><span class="type-icon">ℹ️</span><span class="type-label">Système</span><span class="type-count">{{ stats.systemCount }}</span></div>
+      </div>
+
+      <!-- Recent -->
+      <div class="section-title">Notifications récentes</div>
+      <div class="notif-list">
+        <div class="notif-row" *ngFor="let n of notifList.slice(0,5)" [class.unread]="n.status === 'UNREAD'" (click)="markAsRead(n)">
+          <span class="notif-icon">{{ getIcon(n.type) }}</span>
+          <div class="notif-body">
+            <div class="notif-title">{{ n.title }}</div>
+            <div class="notif-msg">{{ n.message }}</div>
+          </div>
+          <div class="notif-meta">
+            <span class="notif-time">{{ getTime(n.createdAt) }}</span>
+            <span class="priority-dot" [style.background]="getPriorityColor(n.priority)"></span>
+          </div>
+        </div>
+        <div class="empty-state" *ngIf="notifList.length === 0 && !isLoading">
+          <span>🔔</span><p>Aucune notification</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ NOTIFICATIONS ══════════════════════════════════════════════════ -->
+    <div *ngIf="currentNav === 'notifications'">
+      <div class="page-header">
+        <h1>Notifications</h1>
+        <div class="toolbar">
+          <select class="filter-select" [(ngModel)]="filterStatus" (change)="applyFilter()">
+            <option value="ALL">Toutes</option>
+            <option value="UNREAD">Non lues</option>
+            <option value="READ">Lues</option>
+            <option value="ARCHIVED">Archivées</option>
+          </select>
+          <button class="btn-secondary" (click)="markAllAsRead()">✓ Tout lire</button>
+        </div>
+      </div>
+
+      <div class="loading-spinner" *ngIf="isLoading"><div class="spinner"></div></div>
+
+      <div class="notif-list" *ngIf="!isLoading">
+        <div class="notif-row" *ngFor="let n of filteredNotifs" [class.unread]="n.status === 'UNREAD'">
+          <span class="notif-icon">{{ getIcon(n.type) }}</span>
+          <div class="notif-body">
+            <div class="notif-title">{{ n.title }}</div>
+            <div class="notif-msg">{{ n.message }}</div>
+            <div class="notif-tags">
+              <span class="tag">{{ getLabel(n.type) }}</span>
+              <span class="tag" [style.background]="getPriorityColor(n.priority) + '22'" [style.color]="getPriorityColor(n.priority)">{{ n.priority }}</span>
+            </div>
+          </div>
+          <div class="notif-meta">
+            <span class="notif-time">{{ getTime(n.createdAt) }}</span>
+            <div class="notif-actions">
+              <button class="action-btn" *ngIf="n.status === 'UNREAD'" (click)="markAsRead(n)" title="Marquer lue">✓</button>
+              <button class="action-btn" *ngIf="n.status !== 'ARCHIVED'" (click)="archiveNotif(n)" title="Archiver">📦</button>
+              <button class="action-btn danger" (click)="deleteNotif(n)" title="Supprimer">🗑</button>
+            </div>
+          </div>
+        </div>
+        <div class="empty-state" *ngIf="filteredNotifs.length === 0">
+          <span>🔔</span><p>Aucune notification</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SUBSCRIPTIONS ══════════════════════════════════════════════════ -->
+    <div *ngIf="currentNav === 'subscriptions'">
+      <div class="page-header">
+        <h1>📍 Mes zones abonnées</h1>
+        <p class="page-sub">Recevez des alertes pour les incidents dans vos zones</p>
+      </div>
+
+      <!-- Formulaire abonnement -->
+      <div class="subscribe-form">
+        <input class="zone-input" [(ngModel)]="newZone" placeholder="Nom de la zone (ex: Tunis-Centre)" (keyup.enter)="subscribeToZone()" />
+        <button class="btn-primary" (click)="subscribeToZone()" [disabled]="!newZone.trim()">+ S'abonner</button>
+      </div>
+
+      <div class="loading-spinner" *ngIf="isSubLoading"><div class="spinner"></div></div>
+
+      <div class="zone-list" *ngIf="!isSubLoading">
+        <div class="zone-card" *ngFor="let s of subscriptions">
+          <span class="zone-icon">📍</span>
+          <div class="zone-info">
+            <div class="zone-name">{{ s.zone }}</div>
+            <div class="zone-date">Depuis {{ getTime(s.createdAt) }}</div>
+          </div>
+          <button class="btn-danger-sm" (click)="unsubscribeZone(s)">Se désabonner</button>
+        </div>
+        <div class="empty-state" *ngIf="subscriptions.length === 0">
+          <span>📍</span><p>Aucun abonnement — abonnez-vous à une zone ci-dessus</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
