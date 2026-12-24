@@ -1,0 +1,45 @@
+### Route Service (MS3) - tests directs (port 8082)
+### Ouvrir avec l'extension REST Client dans VS Code
+
+@baseUrl = http://localhost:8082
+# Token Keycloak (onglet Reseau du navigateur, en-tete Authorization)
+@token = COLLER_ICI
+
+### Health
+GET {{baseUrl}}/actuator/health
+
+### POST /api/routes/search : chercher, scorer et sauvegarder un itinéraire
+POST {{baseUrl}}/api/routes/search
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "startLocation": "Tunis Centre",
+  "endLocation": "La Marsa",
+  "startLat": 36.8065,
+  "startLng": 10.1815,
+  "endLat": 36.8782,
+  "endLng": 10.3247
+}
+
+### GET /api/routes/safe?from=lat,lng&to=lat,lng : itinéraire le plus sûr
+GET {{baseUrl}}/api/routes/safe?from=36.8065,10.1815&to=36.8782,10.3247
+Authorization: Bearer {{token}}
+
+### GET /api/routes/history : historique de l'utilisateur courant
+GET {{baseUrl}}/api/routes/history
+Authorization: Bearer {{token}}
+
+### POST /api/routes/favorites : ajouter un favori
+POST {{baseUrl}}/api/routes/favorites
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "itineraryId": 1,
+  "name": "Trajet du matin"
+}
+
+### Liste des analyses de sécurité
+GET {{baseUrl}}/api/routes/safe/all
+Authorization: Bearer {{token}}

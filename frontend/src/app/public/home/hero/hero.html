@@ -1,0 +1,56 @@
+<section id="accueil" class="hero">
+  <div class="visual" aria-hidden="true">
+    @if (showFallback()) {
+      <app-city-fallback class="fallback" [class.hidden]="sceneReady()" [route]="route()" />
+    }
+    @if (use3d()) {
+      <app-city-scene
+        class="scene"
+        [class.visible]="sceneReady()"
+        [route]="route()"
+        (ready)="onReady()"
+        (failed)="onFailed()"
+      />
+    }
+  </div>
+
+  <div class="content">
+    <div class="text">
+      <h1><span>Déplacez-vous intelligemment. </span><span>Voyagez en sécurité.</span></h1>
+      <p>
+        SafeRoute compare les trajets selon leur niveau de risque, affiche les incidents signalés et
+        garde vos contacts d’urgence à portée de main.
+      </p>
+      <app-auth-buttons />
+    </div>
+
+    <div class="compare" role="group" aria-label="Comparer deux trajets">
+      <div class="choices">
+        <button
+          type="button"
+          class="choice direct"
+          [attr.aria-pressed]="route() === 'direct'"
+          (click)="route.set('direct')"
+        >
+          Le plus court
+        </button>
+        <button
+          type="button"
+          class="choice safe"
+          [attr.aria-pressed]="route() === 'safe'"
+          (click)="route.set('safe')"
+        >
+          Avec SafeRoute
+        </button>
+      </div>
+      <p aria-live="polite">
+        @if (route() === 'safe') {
+          Un détour qui contourne les deux zones à risque.
+        } @else {
+          Tout droit, mais à travers deux zones à risque.
+        }
+        <span>Ville fictive, à titre d’illustration.</span>
+      </p>
+    </div>
+  </div>
+</section>
