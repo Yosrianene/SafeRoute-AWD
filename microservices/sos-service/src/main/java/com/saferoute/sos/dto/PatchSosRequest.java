@@ -2,9 +2,9 @@ package com.saferoute.sos.dto;
 
 import com.saferoute.sos.entity.SosStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Size;
+import javax.validation.constraints.DecimalMax;
+import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Size;
 
 /**
  * DTO pour modification partielle (PATCH /sos/{id}).

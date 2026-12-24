@@ -1,6 +1,6 @@
 package com.saferoute.sos.entity;
 
-import jakarta.persistence.*;
+import javax.persistence.*;
 
 @Entity
 @Table(name = "emergency_contacts")

@@ -1,11 +1,9 @@
 package com.saferoute.sos.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -14,7 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.net.URI;
+import javax.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,10 +27,10 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ProblemDetail> handleNotFound(
+    public ResponseEntity<Map<String, Object>> handleNotFound(
             ResourceNotFoundException ex,
             HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(
+        Map<String, Object> problem = buildProblem(
                 HttpStatus.NOT_FOUND,
                 "Ressource introuvable",
                 ex.getMessage(),
@@ -44,10 +42,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(BusinessConflictException.class)
-    public ResponseEntity<ProblemDetail> handleConflict(
+    public ResponseEntity<Map<String, Object>> handleConflict(
             BusinessConflictException ex,
             HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(
+        Map<String, Object> problem = buildProblem(
                 HttpStatus.CONFLICT,
                 "Conflit métier",
                 ex.getMessage(),
@@ -59,7 +57,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ProblemDetail> handleValidation(
+    public ResponseEntity<Map<String, Object>> handleValidation(
             MethodArgumentNotValidException ex,
             HttpServletRequest request) {
         Map<String, String> fieldErrors = new LinkedHashMap<>();
@@ -67,13 +65,13 @@ public class GlobalExceptionHandler {
             fieldErrors.put(error.getField(), error.getDefaultMessage());
         }
 
-        ProblemDetail problem = buildProblem(
+        Map<String, Object> problem = buildProblem(
                 HttpStatus.BAD_REQUEST,
                 "Erreur de validation",
                 "Un ou plusieurs champs de la requête sont invalides.",
                 request.getRequestURI()
         );
-        problem.setProperty("errors", fieldErrors);
+        problem.put("errors", fieldErrors);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
@@ -81,11 +79,11 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ProblemDetail> handleUnreadableJson(
+    public ResponseEntity<Map<String, Object>> handleUnreadableJson(
             HttpMessageNotReadableException ex,
             HttpServletRequest request) {
         log.warn("Requête JSON mal formée sur {} : {}", request.getRequestURI(), ex.getMessage());
-        ProblemDetail problem = buildProblem(
+        Map<String, Object> problem = buildProblem(
                 HttpStatus.BAD_REQUEST,
                 "Corps de requête invalide",
                 "Le corps JSON de la requête est mal formé ou contient une valeur non reconnue.",
@@ -97,14 +95,14 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ProblemDetail> handleTypeMismatch(
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(
             MethodArgumentTypeMismatchException ex,
             HttpServletRequest request) {
         String detail = String.format(
                 "Le paramètre '%s' a reçu une valeur invalide : '%s'.",
                 ex.getName(), ex.getValue()
         );
-        ProblemDetail problem = buildProblem(
+        Map<String, Object> problem = buildProblem(
                 HttpStatus.BAD_REQUEST,
                 "Paramètre invalide",
                 detail,
@@ -116,11 +114,11 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ProblemDetail> handleUnexpected(
+    public ResponseEntity<Map<String, Object>> handleUnexpected(
             Exception ex,
             HttpServletRequest request) {
         log.error("Erreur interne non gérée sur {}", request.getRequestURI(), ex);
-        ProblemDetail problem = buildProblem(
+        Map<String, Object> problem = buildProblem(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Erreur interne du serveur",
                 "Une erreur inattendue est survenue. Veuillez réessayer ultérieurement.",
@@ -131,12 +129,14 @@ public class GlobalExceptionHandler {
                 .body(problem);
     }
 
-    private ProblemDetail buildProblem(HttpStatus status, String title, String detail, String instance) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setType(URI.create("about:blank"));
-        problem.setTitle(title);
-        problem.setInstance(URI.create(instance));
-        problem.setProperty("timestamp", Instant.now().toString());
+    private Map<String, Object> buildProblem(HttpStatus status, String title, String detail, String instance) {
+        Map<String, Object> problem = new LinkedHashMap<>();
+        problem.put("type", "about:blank");
+        problem.put("title", title);
+        problem.put("status", status.value());
+        problem.put("detail", detail);
+        problem.put("instance", instance);
+        problem.put("timestamp", Instant.now().toString());
         return problem;
     }
 }

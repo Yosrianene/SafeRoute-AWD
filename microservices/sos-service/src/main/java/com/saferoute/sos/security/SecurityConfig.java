@@ -1,19 +1,17 @@
 package com.saferoute.sos.security;
 
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
@@ -24,7 +22,7 @@ import java.nio.charset.StandardCharsets;
  */
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
     @Bean
@@ -33,10 +31,10 @@ public class SecurityConfig {
         KeycloakJwtAuthenticationConverter jwtConverter = new KeycloakJwtAuthenticationConverter();
 
         http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf().disable()
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
+                        .antMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
@@ -44,10 +42,10 @@ public class SecurityConfig {
                                 "/actuator/health/**",
                                 "/actuator/info"
                         ).permitAll()
-                        .requestMatchers("/actuator/metrics/**", "/actuator/loggers/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/sos/active", "/sos/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/sos/*/resolve").hasRole("ADMIN")
-                        .requestMatchers("/sos/**", "/emergency/**").authenticated()
+                        .antMatchers("/actuator/metrics/**", "/actuator/loggers/**").hasRole("ADMIN")
+                        .antMatchers(HttpMethod.GET, "/sos/active", "/sos/admin/**").hasRole("ADMIN")
+                        .antMatchers(HttpMethod.PUT, "/sos/*/resolve").hasRole("ADMIN")
+                        .antMatchers("/sos/**", "/emergency/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -73,8 +71,8 @@ public class SecurityConfig {
     @ConditionalOnProperty(name = "saferoute.security.enabled", havingValue = "false", matchIfMissing = true)
     public SecurityFilterChain localDevSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable)
-                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
+                .csrf().disable()
+                .headers(headers -> headers.frameOptions().sameOrigin())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
 
