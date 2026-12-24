@@ -1,0 +1,48 @@
+.chiffre {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.chiffre small {
+  color: var(--sr-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtre {
+  padding: 8px 14px;
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filtre.actif {
+  border-color: var(--sr-primary);
+  background: var(--sr-primary-light);
+  color: var(--sr-primary-dark);
+}
+
+.recherche {
+  flex: 0 1 280px;
+}
+
+td app-etoiles {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

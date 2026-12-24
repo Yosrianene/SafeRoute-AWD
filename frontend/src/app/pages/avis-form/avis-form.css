@@ -1,0 +1,60 @@
+.avis-form {
+  max-width: 720px;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.type {
+  padding: 10px 16px;
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius-sm);
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.type.actif {
+  border-color: var(--sr-primary);
+  background: var(--sr-primary-light);
+  color: var(--sr-primary-dark);
+  font-weight: 700;
+}
+
+.type:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.notation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.etoile {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--sr-border);
+  font-size: 32px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.etoile.allumee {
+  color: #f59e0b;
+}
+
+.notation .muted {
+  margin-left: 8px;
+}
