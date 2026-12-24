@@ -1,89 +1,97 @@
-# SafeRoute – MS6 Feedback Service (Iyed Maghraoui)
+# MS6 – Feedback Service (Iyed Maghraoui)
 
-Partie de **Iyed Maghraoui** dans le projet SafeRoute (module AWD 4SSA12) : collecter l'avis des citoyens
-(note de 1 à 5 + commentaire) sur un incident, un itinéraire ou une zone à risque.
+Microservice des avis citoyens de SafeRoute (module AWD 4SSA12) : un citoyen note de 1 (très dangereux)
+à 5 (très sûr) la sécurité d'un incident (MS2), d'un itinéraire (MS3) ou d'une zone à risque,
+avec un commentaire facultatif.
 
-## Architecture
-
-```
-Front Angular (4200) ──► API Gateway (8888) ──► feedback-service (8086) ──► MySQL feedback_db
-                             │        ▲                 │
-                             ▼        │                 ▼
-                         Keycloak (8180, token JWT)   Eureka (8761, annuaire)
-```
-
-## Structure du dépôt
+## Place dans SafeRoute
 
 ```
-SafeRoute-Iyed/
-├── Backend/
-│   ├── eureka-server/      Spring Boot – annuaire des services (8761)
-│   ├── api-gateway/        Spring Cloud Gateway – point d'entrée unique (8888)
-│   ├── feedback-service/   Spring Boot – MS6 Feedback (8086) + tests (src/test)
-│   └── keycloak/           Keycloak 26 (Docker) + realm saferoute (8180)
-├── Frontend/
-│   └── feedback-front/     Angular – pages Avis (4200)
-├── Documentation/          présentation et diagrammes
-└── README.md
+frontend (4200) ──/api──► api-gateway (8888) ──/api/feedbacks/**──► feedback-service (8086) ──► MySQL feedback_db
+                              │                                          │
+                        eureka-server (8761)                      Keycloak (8180, token JWT)
 ```
+
+- Route de la Gateway : `/api/feedbacks/**` → `lb://feedback-service` (`microservices/api-gateway`).
+- Pages dans le front commun (`frontend/`), menu « Avis citoyens » et « Donner un avis » :
+  - `/app/avis` : liste, filtres par type, « Mes avis », modification et suppression ;
+  - `/app/donner-un-avis` : formulaire, préremplissable depuis une autre page avec `?type=INCIDENT&cible=12` ;
+  - `/app/avis/:id/modifier` : modification par l'auteur ;
+  - `/app/avis/statistiques` : moyenne et répartition des notes d'une cible.
+- Code du front : `frontend/src/app/avis/` (appels API, modèle, état partagé) et `frontend/src/app/pages/avis*/`.
 
 ## Technologies
 
 | Partie | Technologie |
 |---|---|
-| Back | Java 17, Spring Boot 4.0.10, Spring Cloud 2025.1.4 (Eureka, Gateway, OpenFeign, Resilience4j), springdoc 3.0.3 |
-| Base de données | MySQL (XAMPP), base `feedback_db` créée automatiquement |
-| Sécurité | Keycloak 26.8.2 (Docker), token JWT vérifié par `issuer-uri` |
-| Tests | JUnit 5, MockMvc, spring-security-test |
-| Front | Angular 21, keycloak-js, proxy `/api` → Gateway |
+| Back | Java 17, Spring Boot 2.7.18, Spring Cloud 2021.0.9 (Eureka client, OpenFeign, Resilience4j) |
+| Données | Spring Data JPA, MySQL (XAMPP), base `feedback_db` créée automatiquement |
+| Sécurité | Spring Security, OAuth2 Resource Server : token JWT Keycloak vérifié par `issuer-uri` |
+| Documentation API | springdoc-openapi 1.8.0 (Swagger UI) |
+| Tests | JUnit 5, MockMvc, spring-security-test, base H2 en mémoire |
 
-## Prérequis
+## Lancer
 
-Java 17 ou plus, MySQL (XAMPP), Docker Desktop, Node.js 22 ou plus.
+Prérequis : MySQL démarré (utilisateur `root` sans mot de passe), puis Keycloak, Eureka et la Gateway
+de l'équipe (ordre complet dans le README à la racine du dépôt).
 
-## Lancer le projet (dans cet ordre, un terminal par ligne)
+```powershell
+cd microservices\feedback-service
+.\mvnw.cmd spring-boot:run
+```
 
-1. **MySQL** : démarrer MySQL dans XAMPP (utilisateur `root` sans mot de passe ; la base se crée toute seule).
-2. **Keycloak** : `cd Backend\keycloak` puis `docker compose up -d` → http://localhost:8180
-3. **Eureka** : `cd Backend\eureka-server` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8761
-4. **Feedback** : `cd Backend\feedback-service` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8086/swagger-ui/index.html
-5. **Gateway** : `cd Backend\api-gateway` puis `.\mvnw.cmd spring-boot:run` → http://localhost:8888/api/feedbacks
-6. **Front** : `cd Frontend\feedback-front` puis `npm install` (une fois) et `npm start` → http://localhost:4200
-
-Comptes Keycloak : `user1 / user1` (citoyen), `admin1 / admin1` (administrateur).
+- Swagger UI : http://localhost:8086/swagger-ui.html
+- Via la Gateway : http://localhost:8888/api/feedbacks (avec un token)
 
 ## Tests
 
-`cd Backend\feedback-service` puis `.\mvnw.cmd test` (MySQL doit être démarré) : création (201 + Location),
-note invalide (400), doublon (409), modification par un autre (403), suppression par un ADMIN (204),
-sans token (401), statistiques.
+```powershell
+cd microservices\feedback-service
+.\mvnw.cmd test
+```
+
+9 tests sur une base H2 en mémoire (profil `test`), sans MySQL ni Keycloak : création (201 + en-tête
+Location), note hors de 1 à 5 (400), deuxième avis sur la même cible (409), modification par un autre
+citoyen (403), modification par l'auteur (200), suppression par un ADMIN (204), liste paginée,
+appel sans token (401), statistiques d'une cible.
 
 ## Endpoints (via la Gateway)
 
 | Méthode | Chemin | Action | Accès |
 |---|---|---|---|
-| POST | `/api/feedbacks` | Donner un avis (201 + en-tête Location) | USER |
-| GET | `/api/feedbacks` | Lister les avis | USER, ADMIN |
-| GET | `/api/feedbacks/{id}` | Détail d'un avis | USER, ADMIN |
+| POST | `/api/feedbacks` | Donner un avis (201 + en-tête Location) | connecté |
+| GET | `/api/feedbacks?typeCible=&cibleId=&page=&size=` | Lister les avis (paginé) | connecté |
+| GET | `/api/feedbacks/{id}` | Détail d'un avis | connecté |
 | PUT | `/api/feedbacks/{id}` | Modifier son avis | auteur |
 | DELETE | `/api/feedbacks/{id}` | Supprimer un avis | auteur ou ADMIN |
-| GET | `/api/feedbacks/stats?cibleId=` | Moyenne, nombre et répartition des notes | USER, ADMIN |
+| GET | `/api/feedbacks/stats?cibleId=&typeCible=` | Moyenne, nombre et répartition des notes | connecté |
 
-Erreurs au format **Problem Details** (`application/problem+json`) : 400 note hors 1–5, 403 pas l'auteur,
-404 avis introuvable, 409 avis déjà donné sur la cible.
+La liste renvoie `{ content, page: { size, number, totalElements, totalPages } }`.
+
+Erreurs au format Problem Details (RFC 7807, `application/problem+json`) : champs `type`, `title`,
+`status`, `detail`, `instance` (+ `errors` pour les champs invalides). 400 donnée invalide,
+403 pas l'auteur, 404 avis introuvable, 409 avis déjà donné sur la cible.
 
 ## Observabilité (Actuator)
 
-- http://localhost:8086/actuator/health : santé détaillée (base MySQL incluse) ; arrêter MySQL → DOWN, aussi dans Eureka.
+- http://localhost:8086/actuator/health : santé détaillée (base MySQL incluse), transmise à Eureka ;
+  si MySQL s'arrête, le service passe DOWN dans Eureka.
 - http://localhost:8086/actuator/info et http://localhost:8086/actuator/metrics
-- Deuxième instance : IntelliJ → Edit Configurations → Copy Configuration → VM options `-Dserver.port=8096`.
 
-## Vérification des cibles
+## Vérification des cibles (OpenFeign)
 
-`feedback.verification-cibles=false` dans `application.properties` : le MS6 tourne seul.
-Mettre `true` quand MS2, MS3 et MS5 de l'équipe sont lancés : la cible est alors vérifiée par OpenFeign
-(404 si absente, 503 si le service est en panne).
+`feedback.verification-cibles=false` par défaut : le MS6 fonctionne même si les autres services sont
+arrêtés. Avec `true`, la cible est vérifiée avant d'enregistrer l'avis :
 
-## Captures
+- incident : `incident-service` `/api/incidents/{id}` (l'incident doit être validé) ;
+- itinéraire : `route-service` `/api/routes/{id}` ;
+- zone : `riskzone-service` `/api/risk-zones/{id}`.
 
-_(à ajouter : Eureka, Swagger, front Angular, /actuator/health)_
+Timeout de 2 s et disjoncteur Resilience4j : 404 si la cible n'existe pas, 503 si le service ne répond
+pas. Le token de l'utilisateur est transmis au service appelé.
+
+## Documentation et historique
+
+- `docs/ms6-feedback/` : diagrammes (architecture, cas d'utilisation, classes) et présentation.
+- L'étiquette git `ms6-standalone` conserve la première version autonome du MS6
+  (Spring Boot 4, avec son propre Eureka, sa Gateway, son Keycloak et un front séparé).
