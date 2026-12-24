@@ -1,0 +1,56 @@
+<div class="page-head">
+  <div>
+    <h1>Bonjour, {{ auth.username() }} ! 👋</h1>
+    <div class="sub">Voici un aperçu des avis des citoyens sur la sécurité des incidents, itinéraires et zones.</div>
+  </div>
+  <a class="btn btn-green" routerLink="/avis/nouveau">＋ Donner un avis</a>
+</div>
+
+@if (erreur()) { <div class="alert alert-error">{{ erreur() }}</div> }
+
+<div class="kpis">
+  <div class="card kpi"><div class="ico blue">💬</div><div><div class="k-lbl">Avis enregistrés</div><div class="k-val">{{ avis().length }}</div><div class="k-sub green">↗ Tous les citoyens</div></div></div>
+  <div class="card kpi"><div class="ico yellow">⭐</div><div><div class="k-lbl">Note moyenne</div><div class="k-val">{{ moyenne() | number: '1.1-1' }} <small>/ 5</small></div><div class="k-sub orange">Sur l'ensemble des cibles</div></div></div>
+  <div class="card kpi"><div class="ico green">🙋</div><div><div class="k-lbl">Mes avis</div><div class="k-val">{{ mesAvis() }}</div><div class="k-sub blue">Avis donnés par vous</div></div></div>
+  <div class="card kpi"><div class="ico red">🏆</div><div><div class="k-lbl">Avis 5 étoiles</div><div class="k-val">{{ cinqEtoiles() }}</div><div class="k-sub red">Cibles jugées très sûres</div></div></div>
+</div>
+
+<div class="grid">
+  <div class="card panel">
+    <div class="panel-head"><h2>Avis récents</h2><a routerLink="/avis">Voir tout ›</a></div>
+    @for (f of recents(); track f.id) {
+      <div class="row">
+        <div class="r-ico">{{ typeIcon(f.typeCible) }}</div>
+        <div class="r-main">
+          <div class="r-title">{{ typeLabel(f.typeCible) }} n° {{ f.cibleId }}</div>
+          <div class="r-sub">{{ f.commentaire || 'Sans commentaire' }}</div>
+        </div>
+        <div class="r-end"><app-stars [note]="f.note" /><div class="r-date">{{ f.date | date: 'dd/MM/yyyy HH:mm' }}</div></div>
+      </div>
+    } @empty {
+      <div class="empty">Aucun avis pour l'instant. <a routerLink="/avis/nouveau">Donnez le premier</a>.</div>
+    }
+  </div>
+
+  <div class="card panel">
+    <div class="panel-head"><h2>Répartition par cible</h2><span class="pill pill-green">Toutes les dates</span></div>
+    <div class="donut-wrap">
+      <svg viewBox="0 0 42 42" class="donut">
+        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#eef2f7" stroke-width="5" />
+        @for (s of parType(); track s.value) {
+          @if (s.part > 0) {
+            <circle cx="21" cy="21" r="15.9155" fill="none" [attr.stroke]="s.couleur" stroke-width="5"
+                    [attr.stroke-dasharray]="dash(s.part)" [attr.stroke-dashoffset]="offset(s.debut)" />
+          }
+        }
+        <text x="21" y="21" text-anchor="middle" class="d-val">{{ avis().length }}</text>
+        <text x="21" y="26" text-anchor="middle" class="d-lbl">avis</text>
+      </svg>
+      <div class="legend">
+        @for (s of parType(); track s.value) {
+          <div class="lg"><i [style.background]="s.couleur"></i>{{ s.label }}<b>{{ s.pct }}%</b></div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

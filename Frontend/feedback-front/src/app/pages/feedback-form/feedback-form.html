@@ -1,0 +1,43 @@
+<div class="page-head">
+  <div>
+    <h1>⭐ {{ id() ? 'Modifier mon avis n° ' + id() : 'Donner un avis' }}</h1>
+    <div class="sub">Notez la sécurité d'un incident, d'un itinéraire ou d'une zone, de 1 (très dangereux) à 5 (très sûr).</div>
+  </div>
+  <a class="btn btn-outline" routerLink="/avis">← Retour aux avis</a>
+</div>
+
+@if (erreur()) { <div class="alert alert-error">{{ erreur() }}</div> }
+
+<form class="card form" (ngSubmit)="envoyer()">
+  <label>Type de cible</label>
+  <div class="types">
+    @for (t of types; track t.value) {
+      <button type="button" class="type" [class.on]="typeCible() === t.value" [disabled]="!!id()" (click)="typeCible.set(t.value)">
+        <span class="t-ico">{{ t.icon }}</span>
+        <span><b>{{ t.label }}</b><small>{{ t.service }}</small></span>
+      </button>
+    }
+  </div>
+
+  <label for="cible">Identifiant de la cible</label>
+  <input id="cible" class="input" name="cibleId" [(ngModel)]="cibleId" [disabled]="!!id()" maxlength="36"
+         placeholder="ex. 1 (numéro de l'incident, de l'itinéraire ou de la zone)" />
+
+  <label>Note de sécurité</label>
+  <div class="rating" (mouseleave)="survol.set(0)">
+    @for (i of [1,2,3,4,5]; track i) {
+      <button type="button" class="star" [class.lit]="i <= (survol() || note())" (mouseenter)="survol.set(i)" (click)="note.set(i)">★</button>
+    }
+    <span class="r-lbl">{{ libelles[survol() || note()] || 'Cliquez sur une étoile' }}</span>
+  </div>
+
+  <label for="com">Commentaire <span class="opt">(facultatif, 500 caractères max.)</span></label>
+  <textarea id="com" class="input" name="commentaire" rows="4" maxlength="500" [(ngModel)]="commentaire"
+            placeholder="ex. Zone bien éclairée la nuit, incident traité rapidement…"></textarea>
+  <div class="count">{{ commentaire.length }}/500</div>
+
+  <div class="foot">
+    <a class="btn btn-outline" routerLink="/avis">Annuler</a>
+    <button class="btn btn-green" [disabled]="envoi()">{{ envoi() ? 'Envoi…' : (id() ? '💾 Enregistrer' : '✔ Publier mon avis') }}</button>
+  </div>
+</form>

@@ -1,0 +1,21 @@
+# Keycloak 26.8.2 (Docker) - port 8180, realm saferoute importe au premier demarrage
+#   Lancer  : docker compose up -d      (dans ce dossier)
+#   Arreter : docker compose down
+#   Console : http://localhost:8180  (admin / admin)
+#   Comptes : user1 / user1 (USER), admin1 / admin1 (ADMIN)
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak-feedback
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./saferoute-realm.json:/opt/keycloak/data/import/saferoute-realm.json:ro
+      - keycloak_data:/opt/keycloak/data
+
+volumes:
+  keycloak_data:

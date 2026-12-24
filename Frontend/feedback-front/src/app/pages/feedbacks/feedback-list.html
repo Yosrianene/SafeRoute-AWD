@@ -1,0 +1,53 @@
+<div class="page-head">
+  <div>
+    <h1>💬 Avis des citoyens</h1>
+    <div class="sub">Consultez, modifiez et supprimez les avis sur les incidents, itinéraires et zones à risque.</div>
+  </div>
+  <div class="actions-top">
+    <button class="btn btn-outline" (click)="charger()">🔄 Actualiser</button>
+    <a class="btn btn-green" routerLink="/avis/nouveau">＋ Donner un avis</a>
+  </div>
+</div>
+
+@if (message()) { <div class="alert alert-ok">{{ message() }}</div> }
+@if (erreur()) { <div class="alert alert-error">{{ erreur() }}</div> }
+
+<div class="toolbar">
+  <div class="search">🔍 <input placeholder="Rechercher par identifiant de cible ou commentaire…" [ngModel]="texte()" (ngModelChange)="texte.set($event)" /></div>
+  <div class="chips">
+    <button [class.on]="filtreType() === ''" (click)="filtreType.set(''); charger()">Tous</button>
+    @for (t of types; track t.value) {
+      <button [class.on]="filtreType() === t.value" (click)="filtreType.set(t.value); charger()">{{ t.icon }} {{ t.label }}</button>
+    }
+  </div>
+  <span class="pill pill-green">{{ visibles().length }} avis</span>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Cible</th><th>Note</th><th>Commentaire</th><th>Auteur</th><th>Date</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      @for (f of visibles(); track f.id) {
+        <tr>
+          <td><span class="id">#{{ f.id }}</span></td>
+          <td>
+            <div class="cible">{{ typeIcon(f.typeCible) }} <b>{{ typeLabel(f.typeCible) }} n° {{ f.cibleId }}</b></div>
+          </td>
+          <td class="nowrap"><app-stars [note]="f.note" /> <span class="pill" [class.pill-green]="f.note >= 4" [class.pill-orange]="f.note === 3" [class.pill-red]="f.note <= 2">{{ f.note }}/5</span></td>
+          <td class="comment">{{ f.commentaire || '—' }}</td>
+          <td>@if (estAMoi(f)) { <span class="pill pill-blue">Moi</span> } @else { <span class="muted">Citoyen</span> }</td>
+          <td class="muted nowrap">📅 {{ f.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td><div class="acts">
+            @if (estAMoi(f)) { <a class="btn btn-green sm" [routerLink]="['/avis', f.id, 'modifier']">✏️ Modifier</a> }
+            <a class="btn btn-blue sm" routerLink="/statistiques" [queryParams]="{ cibleId: f.cibleId, typeCible: f.typeCible }">📈 Stats</a>
+            @if (estAMoi(f) || auth.isAdmin()) { <button class="btn btn-icon" title="Supprimer" (click)="supprimer(f)">🗑</button> }
+          </div></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="empty">{{ chargement() ? 'Chargement…' : 'Aucun avis trouvé.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

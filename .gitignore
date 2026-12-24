@@ -1,4 +1,9 @@
+target/
 .idea/
 .claude/
-target/
 *.iml
+.env
+node_modules/
+dist/
+.angular/
+_to_delete/
