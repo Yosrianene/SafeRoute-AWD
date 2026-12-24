@@ -1,0 +1,122 @@
+<app-page-titre
+  icone="🧭"
+  titre="Itinéraires des citoyens"
+  texte="Tous les trajets enregistrés et leur sécurité."
+/>
+
+@if (!admin) {
+  <div class="card empty">
+    <span class="icon-tile"><app-icon name="shield" /></span>
+    <h2>Accès réservé aux administrateurs</h2>
+    <p class="muted">Votre compte n’a pas le rôle ADMIN.</p>
+  </div>
+} @else {
+  <div class="stack">
+    @if (error()) {
+      <div class="alert alert-error" role="alert">
+        {{ error() }}
+        @if (!itineraires()) {
+          <button type="button" class="btn btn-outline btn-sm" (click)="load()">Réessayer</button>
+        }
+      </div>
+    }
+
+    @if (visibles(); as liste) {
+      <section class="card-grid" aria-label="Statistiques des itinéraires">
+        @for (c of compteurs(); track c.label) {
+          <article class="card info-card">
+            <span class="icon-tile"><app-icon [name]="c.icon" /></span>
+            <div>
+              <p class="label">{{ c.label }}</p>
+              <p class="value">{{ c.valeur }}</p>
+            </div>
+          </article>
+        }
+      </section>
+
+      @if (vu(); as i) {
+        <section class="card stack">
+          <div class="toolbar">
+            <h2 class="card-title">{{ i.name }} ({{ i.citoyen }})</h2>
+            @if (securite(); as s) {
+              <span [class]="risques[s.niveau].badge">
+                {{ risques[s.niveau].label }} · {{ s.incidents.length }}
+                {{ s.incidents.length > 1 ? 'incidents' : 'incident' }}
+              </span>
+            }
+            <button type="button" class="btn btn-outline btn-sm" (click)="fermer()">Fermer</button>
+          </div>
+          <div class="carte">
+            <app-route-map
+              [depart]="depart()"
+              [arrivee]="arrivee()"
+              [trajets]="trajets()"
+              [incidents]="securite()?.incidents ?? []"
+            />
+          </div>
+        </section>
+      }
+
+      <div class="toolbar">
+        <input
+          class="input"
+          type="search"
+          aria-label="Rechercher un itinéraire ou un citoyen"
+          placeholder="Rechercher un trajet ou un citoyen…"
+          [value]="filtre()"
+          (input)="filtre.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Citoyen</th>
+                <th scope="col">Trajet</th>
+                <th scope="col">Distance</th>
+                <th scope="col">Durée</th>
+                <th scope="col">Créé le</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of liste; track i.id) {
+                <tr>
+                  <td>{{ i.citoyen }}</td>
+                  <td>{{ i.name }}</td>
+                  <td>{{ i.distance | number: '1.0-1' }} km</td>
+                  <td>{{ i.duration }} min</td>
+                  <td>{{ i.createdAt | date: 'dd/MM/yyyy' }}</td>
+                  <td>
+                    <div class="actions">
+                      <button type="button" class="btn btn-outline btn-sm" (click)="voir(i)">
+                        Voir
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon-danger"
+                        [attr.aria-label]="'Supprimer ' + i.name"
+                        [disabled]="busy()"
+                        (click)="supprimer(i)"
+                      >
+                        <app-icon name="trash" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="muted">Aucun itinéraire.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (!error()) {
+      <div class="card loading" role="status">Chargement des itinéraires…</div>
+    }
+  </div>
+}

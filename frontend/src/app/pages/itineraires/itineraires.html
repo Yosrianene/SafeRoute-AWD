@@ -1,0 +1,126 @@
+<app-page-titre
+  icone="🛣️"
+  titre="Mes itinéraires enregistrés"
+  texte="Consultez, visualisez et lancez vos trajets planifiés avec SafeRoute."
+>
+  @if ((store.itineraires()?.length ?? 0) > 1) {
+    <button type="button" class="btn btn-neutre" [disabled]="busy()" (click)="nettoyer()">
+      🧹 Nettoyer les doublons
+    </button>
+  }
+  <a class="btn btn-primary" routerLink="/app/dashboard">➕ Planifier un trajet sur la carte</a>
+</app-page-titre>
+
+<div class="stack">
+  @if (error() || store.error(); as message) {
+    <div class="alert alert-error" role="alert">
+      {{ message }}
+      @if (store.error()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">
+          Réessayer
+        </button>
+      }
+    </div>
+  }
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  @if (visibles(); as liste) {
+    @if (store.itineraires()?.length) {
+      <div class="toolbar">
+        <input
+          class="input recherche-liste"
+          type="search"
+          aria-label="Rechercher dans mes itinéraires"
+          placeholder="🔍 Rechercher par nom, départ ou destination…"
+          [value]="filtre()"
+          (input)="filtre.set($any($event.target).value)"
+        />
+        <span class="pastille">{{ liste.length }} trajet(s) disponible(s)</span>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Nom du trajet</th>
+                <th scope="col">Départ</th>
+                <th scope="col">Destination</th>
+                <th scope="col">Distance</th>
+                <th scope="col">Durée</th>
+                <th scope="col">Sécurité</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of liste; track i.id) {
+                <tr>
+                  <td>
+                    <span class="badge badge-neutral">#{{ i.id }}</span>
+                  </td>
+                  <td>
+                    <strong>{{ i.name }}</strong>
+                  </td>
+                  <td><i class="puce bleu"></i> {{ i.startLocation }}</td>
+                  <td><i class="puce rouge"></i> {{ i.endLocation }}</td>
+                  <td>
+                    <span class="badge badge-bleu">{{ i.distance | number: '1.0-1' }} km</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-success">{{ dureeTexte(i.duration) }}</span>
+                  </td>
+                  <td><app-badge-securite [trajet]="i" /></td>
+                  <td>
+                    <div class="actions">
+                      <a
+                        class="btn btn-primary btn-sm"
+                        routerLink="/app/dashboard"
+                        [queryParams]="{ trajet: i.id }"
+                        >🧭 Voir &amp; Lancer</a
+                      >
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        [title]="'Ajouter aux favoris'"
+                        [attr.aria-label]="'Ajouter ' + i.name + ' aux favoris'"
+                        [disabled]="busy()"
+                        (click)="ajouterFavori(i)"
+                      >
+                        <app-icon name="star" [size]="18" />
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon-danger"
+                        [attr.aria-label]="'Supprimer ' + i.name"
+                        [disabled]="busy()"
+                        (click)="supprimer(i)"
+                      >
+                        <app-icon name="trash" [size]="18" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="muted">Aucun trajet ne correspond à votre recherche.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      <div class="card empty">
+        <span class="icon-tile" aria-hidden="true">🛣️</span>
+        <h2>Aucun itinéraire enregistré</h2>
+        <p class="muted">Planifiez un trajet sur la carte, puis cliquez sur « Enregistrer ».</p>
+        <a class="btn btn-primary" routerLink="/app/dashboard">➕ Planifier un trajet</a>
+      </div>
+    }
+  } @else if (!store.error()) {
+    <div class="card loading" role="status">Chargement de vos itinéraires…</div>
+  }
+</div>

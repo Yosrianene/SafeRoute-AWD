@@ -1,0 +1,44 @@
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtre {
+  padding: 8px 14px;
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filtre.actif {
+  border-color: var(--sr-primary);
+  background: var(--sr-primary-light);
+  color: var(--sr-primary-dark);
+}
+
+/* isolation : les calques de Leaflet restent sous la barre du haut et le menu */
+.carte {
+  isolation: isolate;
+  height: 380px;
+  padding: 12px;
+}
+
+.recherche {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.recherche .field {
+  flex: 1 1 120px;
+}
+
+.recherche .texte {
+  flex: 2 1 220px;
+}

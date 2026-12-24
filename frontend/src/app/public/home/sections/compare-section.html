@@ -1,0 +1,327 @@
+<section id="constat" class="ld-sec" aria-labelledby="constat-titre">
+  <div class="ld-wrap">
+    <div class="head rv">
+      <div class="intro">
+        <p class="kicker">Arrêt 2 · Le constat</p>
+        <h2 id="constat-titre">Le trajet le plus court n’est pas toujours le plus sûr</h2>
+      </div>
+      <p class="lead">
+        Même ville, même trajet. Choisissez un constat ou basculez la vue pour voir ce que SafeRoute
+        révèle.
+      </p>
+    </div>
+
+    <div class="body rv">
+      <!-- Même bascule que dans le hero -->
+      <div class="choices" role="group" aria-label="Vue de la carte">
+        <button
+          type="button"
+          class="choice no"
+          [attr.aria-pressed]="!avec()"
+          (click)="setView(false)"
+        >
+          Sans SafeRoute
+        </button>
+        <button
+          type="button"
+          class="choice yes"
+          [attr.aria-pressed]="avec()"
+          (click)="setView(true)"
+        >
+          Avec SafeRoute
+        </button>
+      </div>
+
+      <ol class="items">
+        @for (item of items; track item.n; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="item pub-glass"
+              [class.on]="card() === i"
+              [class.good]="avec()"
+              [attr.aria-pressed]="card() === i"
+              (click)="pick(i)"
+            >
+              <span class="ic" aria-hidden="true">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path [attr.d]="avec() ? item.goodIcon : item.badIcon" />
+                </svg>
+              </span>
+              <span class="txt-wrap">
+                <span class="ttl"
+                  ><span class="num">{{ item.n }}</span
+                  >{{ item.title }}</span
+                >
+                @if (card() === i) {
+                  @if (avec()) {
+                    <span class="txt">{{ item.good }}</span>
+                  } @else {
+                    <span class="txt">{{ item.bad }}</span>
+                  }
+                }
+              </span>
+              @if (card() === i && playing()) {
+                <span class="bar" [style.animation-duration.ms]="cycleMs" aria-hidden="true"></span>
+              }
+            </button>
+          </li>
+        }
+      </ol>
+
+      <div class="stage">
+        <div class="map">
+          <!-- Sans SafeRoute : un trajet, des points d'interrogation -->
+          <svg
+            class="city"
+            viewBox="0 0 640 440"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <defs>
+              <pattern id="cmp-blk-a" width="40" height="40" patternUnits="userSpaceOnUse">
+                <rect x="6" y="6" width="28" height="28" rx="3" fill="#151A26" />
+              </pattern>
+            </defs>
+            <rect width="640" height="440" fill="url(#cmp-blk-a)" />
+            <g stroke="#0C1019" stroke-width="14">
+              <path
+                d="M87 0V440M262 0V440M436 0V440M524 0V440M0 90H640M0 210H640M0 330H640M0 390H640"
+              />
+              <path d="M262 330L349 210M436 210L588 90" stroke-width="18" />
+            </g>
+            <path
+              d="M52 330L262 330L349 210L436 210L588 90"
+              fill="none"
+              stroke="#7C8599"
+              stroke-width="6"
+              stroke-dasharray="12 8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <g fill="#1F2533" stroke="#5B6478" stroke-width="2">
+              <circle cx="221" cy="330" r="16" />
+              <circle cx="303" cy="270" r="16" />
+              <circle cx="466" cy="185" r="16" />
+            </g>
+            <g
+              fill="#8A93A6"
+              font-family="Inter,sans-serif"
+              font-size="18"
+              font-weight="600"
+              text-anchor="middle"
+            >
+              <text x="221" y="336">?</text>
+              <text x="303" y="276">?</text>
+              <text x="466" y="191">?</text>
+            </g>
+            <circle cx="52" cy="330" r="10" fill="#EAF0FA" />
+            <circle cx="588" cy="90" r="11" fill="#8A93A6" />
+          </svg>
+
+          <!-- Avec SafeRoute : une couche par constat, révélée par un balayage -->
+          <div class="after" [class.shown]="avec()">
+            <svg
+              class="city"
+              viewBox="0 0 640 440"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+            >
+              <defs>
+                <pattern id="cmp-blk-b" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <rect x="6" y="6" width="28" height="28" rx="3" fill="#122441" />
+                </pattern>
+              </defs>
+              <rect width="640" height="440" fill="url(#cmp-blk-b)" />
+              <g stroke="#08142A" stroke-width="14">
+                <path
+                  d="M87 0V440M262 0V440M436 0V440M524 0V440M0 90H640M0 210H640M0 330H640M0 390H640"
+                />
+                <path d="M262 330L349 210M436 210L588 90" stroke-width="18" />
+              </g>
+
+              <!-- 01 : zones à risque et détour -->
+              <g class="lyr" [class.off]="card() !== 0">
+                <circle
+                  cx="303"
+                  cy="270"
+                  r="46"
+                  fill="rgba(248,113,113,.18)"
+                  stroke="#F87171"
+                  stroke-width="2"
+                />
+                <circle class="ring" cx="303" cy="270" r="46" fill="none" stroke="#F87171" />
+                <circle
+                  cx="466"
+                  cy="185"
+                  r="38"
+                  fill="rgba(248,113,113,.18)"
+                  stroke="#F87171"
+                  stroke-width="2"
+                />
+                <circle class="ring" cx="466" cy="185" r="38" fill="none" stroke="#F87171" />
+                <path
+                  d="M52 330L262 330L349 210L436 210L588 90"
+                  fill="none"
+                  stroke="#F87171"
+                  stroke-width="4"
+                  stroke-dasharray="9 8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  opacity=".45"
+                />
+                <path
+                  class="flow"
+                  d="M52 330L87 330L87 390L524 390L524 90L588 90"
+                  fill="none"
+                  stroke="#22D3EE"
+                  stroke-width="7"
+                  stroke-dasharray="14 8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle class="mv" r="7" fill="#E0F7FB">
+                  <animateMotion
+                    dur="5s"
+                    repeatCount="indefinite"
+                    path="M52 330L87 330L87 390L524 390L524 90L588 90"
+                  />
+                </circle>
+              </g>
+
+              <!-- 02 : incidents signalés sur le trajet -->
+              <g class="lyr" [class.off]="card() !== 1">
+                <path
+                  d="M52 330L262 330L349 210L436 210L588 90"
+                  fill="none"
+                  stroke="#5B6B8C"
+                  stroke-width="5"
+                  stroke-dasharray="10 8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <g fill="none" stroke="#FBBF24" stroke-width="2">
+                  <circle class="ring" cx="221" cy="330" r="18" />
+                  <circle class="ring" cx="303" cy="270" r="18" />
+                  <circle class="ring" cx="466" cy="185" r="18" />
+                </g>
+                <g stroke="#FBBF24" stroke-width="3" stroke-linejoin="round" fill="#3A2A08">
+                  <path d="M221 314L237 342H205Z" />
+                  <path d="M303 254L319 282H287Z" />
+                  <path d="M466 169L482 197H450Z" />
+                </g>
+                <rect
+                  x="326"
+                  y="226"
+                  width="132"
+                  height="30"
+                  rx="15"
+                  fill="#3A2A08"
+                  stroke="#FBBF24"
+                />
+                <text
+                  x="392"
+                  y="246"
+                  fill="#FDE68A"
+                  font-family="Inter,sans-serif"
+                  font-size="13"
+                  text-anchor="middle"
+                >
+                  Incident signalé
+                </text>
+              </g>
+
+              <!-- 03 : alerte SOS vers les contacts d'urgence -->
+              <g class="lyr" [class.off]="card() !== 2">
+                <path
+                  class="flow"
+                  d="M349 210L150 140M349 210L560 330"
+                  fill="none"
+                  stroke="#F87171"
+                  stroke-width="3"
+                  stroke-dasharray="8 6"
+                  stroke-linecap="round"
+                />
+                <g fill="#0C2A3A" stroke="#22D3EE" stroke-width="2">
+                  <circle cx="150" cy="140" r="22" />
+                  <circle cx="560" cy="330" r="22" />
+                </g>
+                <g fill="#67E8F9">
+                  <circle cx="150" cy="133" r="6" />
+                  <path d="M138 152a12 9 0 0 1 24 0Z" />
+                  <circle cx="560" cy="323" r="6" />
+                  <path d="M548 342a12 9 0 0 1 24 0Z" />
+                </g>
+                <circle
+                  class="ring"
+                  cx="349"
+                  cy="210"
+                  r="14"
+                  fill="none"
+                  stroke="#F87171"
+                  stroke-width="2"
+                />
+                <circle cx="349" cy="210" r="12" fill="#DC2626" stroke="#fff" stroke-width="3" />
+                <rect
+                  x="289"
+                  y="234"
+                  width="120"
+                  height="30"
+                  rx="15"
+                  fill="#2A0A10"
+                  stroke="#F87171"
+                />
+                <text
+                  x="349"
+                  y="254"
+                  fill="#FECACA"
+                  font-family="Inter,sans-serif"
+                  font-size="13"
+                  text-anchor="middle"
+                >
+                  Proches alertés
+                </text>
+              </g>
+
+              <circle cx="52" cy="330" r="10" fill="#EAF0FA" />
+              <circle cx="588" cy="90" r="11" fill="#22C55E" />
+              <circle
+                class="ring"
+                cx="588"
+                cy="90"
+                r="11"
+                fill="none"
+                stroke="#22C55E"
+                stroke-width="2"
+              />
+            </svg>
+          </div>
+
+          <!-- Ligne de balayage : recréée à chaque bascule pour rejouer son passage -->
+          @if (avec()) {
+            <span class="scan to-avec" aria-hidden="true"></span>
+            <p class="pill yes">Avec SafeRoute : {{ items[card()].tag }}</p>
+          } @else {
+            <span class="scan to-sans" aria-hidden="true"></span>
+            <p class="pill no">Sans SafeRoute : rien n’est visible</p>
+          }
+          <p class="note">Ville fictive, à titre d’illustration.</p>
+        </div>
+        <p class="ld-vh" [attr.aria-live]="auto() ? 'off' : 'polite'">
+          {{ avec() ? 'Vue avec SafeRoute : ' + items[card()].tag : 'Vue sans SafeRoute' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Transition : la route continue jusqu'à l'arrêt suivant -->
+    <app-next-stop target="fonctionnement" label="Comment ça marche" />
+  </div>
+</section>

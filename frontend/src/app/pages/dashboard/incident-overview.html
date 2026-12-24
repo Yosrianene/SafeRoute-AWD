@@ -1,0 +1,84 @@
+@if (store.error()) {
+  <div class="alert alert-error" role="alert">
+    {{ store.error() }}
+    <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">Réessayer</button>
+  </div>
+}
+
+<div class="colonnes">
+  <section class="card">
+    <div class="entete">
+      <h2 class="card-title">Incidents récents</h2>
+      <span>
+        @if (admin) {
+          <a routerLink="/app/moderation">Modérer ({{ store.enAttente().length }})</a> ·
+        }
+        <a routerLink="/app/incidents">Voir tout &gt;</a>
+      </span>
+    </div>
+    <ul class="recents">
+      @for (i of recents(); track i.id) {
+        <li>
+          <div>
+            <strong>{{ typeLabel(i.type) }}</strong>
+            <small class="muted">{{ i.description || 'Sans description' }}</small>
+          </div>
+          <div class="fin">
+            <span [class]="graviteBadge(i.gravite)">{{ graviteLabel(i.gravite) }}</span>
+            <small class="muted">
+              {{ i.date | date: 'dd/MM HH:mm'
+              }}{{ i.status === 'EN_ATTENTE' ? ' · en attente' : '' }}
+            </small>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">{{ store.loading() ? 'Chargement…' : 'Aucun signalement.' }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="card">
+    <div class="entete">
+      <h2 class="card-title">Activité communautaire</h2>
+      <button
+        type="button"
+        class="periode"
+        [attr.aria-pressed]="semaine()"
+        (click)="semaine.set(!semaine())"
+      >
+        {{ semaine() ? 'Cette semaine' : 'Depuis le début' }} ⌄
+      </button>
+    </div>
+    <div class="activite">
+      <div class="anneau">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="15.915" stroke="#f1f5f9" />
+          @for (p of parts(); track p.key) {
+            @if (p.nombre) {
+              <circle
+                cx="21"
+                cy="21"
+                r="15.915"
+                [attr.stroke]="p.couleur"
+                [attr.stroke-dasharray]="p.pourcent + ' ' + (100 - p.pourcent)"
+                [attr.stroke-dashoffset]="-p.debut"
+              />
+            }
+          }
+        </svg>
+        <div>
+          <strong class="nombre">{{ periode().length }}</strong>
+          <small class="muted">Signalements</small>
+        </div>
+      </div>
+      <ul class="types">
+        @for (p of parts(); track p.key) {
+          <li>
+            <i [style.background]="p.couleur"></i>
+            {{ p.label }} <strong>{{ p.pourcent.toFixed(0) }} %</strong>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+</div>

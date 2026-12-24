@@ -1,0 +1,119 @@
+.colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.entete a {
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.alert {
+  margin-bottom: 20px;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recents li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sr-border);
+}
+
+.recents small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.fin {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.periode {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #475569;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activite {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.anneau {
+  position: relative;
+  flex-shrink: 0;
+  width: 130px;
+  height: 130px;
+}
+
+.anneau svg {
+  transform: rotate(-90deg);
+}
+
+.anneau circle {
+  fill: none;
+  stroke-width: 5;
+}
+
+.anneau div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.anneau small {
+  font-size: 10px;
+}
+
+.nombre {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.types {
+  flex: 1;
+}
+
+.types li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.types i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.types strong {
+  margin-left: auto;
+}

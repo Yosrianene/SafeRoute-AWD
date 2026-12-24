@@ -1,26 +1,9 @@
-# Maven / Java
 target/
-**/target/
-*.jar
-*.war
-*.log
-
-# Angular / Node
-node_modules/
-**/node_modules/
-dist/
-**/dist/
-.angular/
-**/.angular/
-
-# IDE
 .idea/
+.claude/
 *.iml
-.vscode/
-.settings/
-.classpath
-.project
-
-# OS
-.DS_Store
-Thumbs.db
+.env
+node_modules/
+dist/
+.angular/
+_to_delete/

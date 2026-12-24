@@ -1,0 +1,82 @@
+<app-page-titre
+  icone="🕒"
+  titre="Historique des déplacements"
+  texte="Journal de vos trajets récents avec durées et dates de passage."
+>
+  @if (trajets()?.length) {
+    <button type="button" class="btn btn-neutre" (click)="exporter()">📄 Exporter (CSV)</button>
+    <button type="button" class="btn btn-neutre" [disabled]="busy()" (click)="toutEffacer()">
+      🧹 Tout effacer
+    </button>
+  }
+  <a class="btn btn-primary" routerLink="/app/dashboard">🗺️ Retour à la carte</a>
+</app-page-titre>
+
+<div class="stack">
+  @if (error() || store.error(); as message) {
+    <div class="alert alert-error" role="alert">
+      {{ message }}
+      @if (store.error()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">
+          Réessayer
+        </button>
+      }
+    </div>
+  }
+
+  @if (trajets(); as liste) {
+    @if (liste.length) {
+      <p class="muted">
+        {{ liste.length }} trajet(s) · {{ totalKm() | number: '1.0-1' }} km ·
+        {{ dureeTexte(totalMin()) }} au total
+      </p>
+      <ul class="historique">
+        @for (h of liste; track h.id) {
+          <li class="card">
+            <span class="numero" aria-hidden="true">🧭 {{ $index + 1 }}</span>
+            <div class="infos">
+              <strong>
+                {{ h.trajet?.startLocation ?? 'Trajet supprimé' }}
+                @if (h.trajet; as t) {
+                  <b aria-label="vers">➔</b> <span class="arrivee">{{ t.endLocation }}</span>
+                }
+              </strong>
+              <span class="etiquettes">
+                <span class="badge badge-neutral">⏱️ {{ dureeTexte(h.durationMinutes) }}</span>
+                @if (h.trajet; as t) {
+                  <span class="badge badge-bleu">📏 {{ t.distance | number: '1.0-1' }} km</span>
+                  <app-badge-securite [trajet]="t" />
+                }
+              </span>
+            </div>
+            <span class="muted date">📅 {{ h.traveledAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <a
+              class="btn btn-bleu btn-sm"
+              routerLink="/app/dashboard"
+              [queryParams]="{ trajet: h.itineraryId }"
+              >🔄 Refaire</a
+            >
+            <button
+              type="button"
+              class="btn-icon btn-icon-danger"
+              [attr.aria-label]="'Supprimer le trajet ' + ($index + 1)"
+              [disabled]="busy()"
+              (click)="supprimer(h)"
+            >
+              <app-icon name="trash" [size]="18" />
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="card empty">
+        <span class="icon-tile" aria-hidden="true">🕒</span>
+        <h2>Aucun déplacement enregistré</h2>
+        <p class="muted">Lancez un guidage GPS sur la carte : le trajet s’ajoute à l’arrivée.</p>
+        <a class="btn btn-primary" routerLink="/app/dashboard">➕ Planifier un trajet</a>
+      </div>
+    }
+  } @else if (!store.error()) {
+    <div class="card loading" role="status">Chargement de votre historique…</div>
+  }
+</div>
