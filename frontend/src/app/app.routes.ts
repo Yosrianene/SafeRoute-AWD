@@ -80,6 +80,28 @@ export const routes: Routes = [
           import('./pages/admin-itineraires/admin-itineraires').then((m) => m.AdminItineraires),
         title: 'Itinéraires des citoyens',
       },
+      // Avis citoyens (MS6)
+      {
+        path: 'avis',
+        loadComponent: () => import('./pages/avis/avis').then((m) => m.AvisListe),
+        title: 'Avis citoyens',
+      },
+      {
+        path: 'avis/statistiques',
+        loadComponent: () =>
+          import('./pages/avis-stats/avis-stats').then((m) => m.AvisStatistiques),
+        title: 'Statistiques des avis',
+      },
+      {
+        path: 'avis/:id/modifier',
+        loadComponent: () => import('./pages/avis-form/avis-form').then((m) => m.AvisFormulaire),
+        title: 'Modifier un avis',
+      },
+      {
+        path: 'donner-un-avis',
+        loadComponent: () => import('./pages/avis-form/avis-form').then((m) => m.AvisFormulaire),
+        title: 'Donner un avis',
+      },
       {
         path: 'soon',
         component: Placeholder,

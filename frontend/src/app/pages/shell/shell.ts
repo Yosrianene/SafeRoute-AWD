@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AvisStore } from '../../avis/avis.store';
 import { APP_URL } from '../../config';
 import { initials, roleLabel } from '../../core/labels';
 import { SessionStore } from '../../core/session.store';
@@ -31,6 +32,7 @@ export class Shell {
   private readonly session = inject(SessionStore);
   private readonly incidents = inject(IncidentStore);
   private readonly trajets = inject(TrajetStore);
+  private readonly avis = inject(AvisStore);
   protected readonly voix = inject(Voix);
 
   protected readonly user = computed(() => {
@@ -59,6 +61,8 @@ export class Shell {
       items: [
         { label: 'Signalements', icone: '⚠️', link: '/app/incidents' },
         { label: 'Signaler un incident', icone: '📢', link: '/app/signaler' },
+        { label: 'Avis citoyens', icone: '💬', link: '/app/avis' },
+        { label: 'Donner un avis', icone: '✍️', link: '/app/donner-un-avis' },
         { label: 'Mon profil', icone: '👤', link: '/app/profile' },
         { label: 'Contacts d’urgence', icone: '📞', link: '/app/contacts' },
         { label: 'SOS & Urgences', icone: '🆘', link: '/app/soon', params: { service: 'sos' } },
@@ -81,6 +85,7 @@ export class Shell {
       '/app/itineraires': { nombre: this.trajets.itineraires()?.length ?? 0, couleur: '' },
       '/app/favoris': { nombre: this.trajets.favoris()?.length ?? 0, couleur: 'ambre' },
       '/app/historique': { nombre: this.trajets.historique()?.length ?? 0, couleur: 'bleu' },
+      '/app/avis': { nombre: this.avis.avis().length, couleur: '' },
     }),
   );
 
@@ -89,6 +94,7 @@ export class Shell {
     { nom: 'User Service', ok: etat(this.session.error(), !!this.session.home()) },
     { nom: 'Incident Service', ok: etat(this.incidents.error(), !this.incidents.loading()) },
     { nom: 'Route Service', ok: etat(this.trajets.error(), !!this.trajets.itineraires()) },
+    { nom: 'Feedback Service', ok: etat(this.avis.error(), this.avis.charge()) },
   ]);
   protected readonly etatGlobal = computed(() => {
     const services = this.services();
@@ -104,6 +110,7 @@ export class Shell {
     this.session.load();
     this.incidents.load();
     this.trajets.load();
+    this.avis.load();
   }
 
   protected chercher(e: Event): void {

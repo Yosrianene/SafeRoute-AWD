@@ -1,0 +1,123 @@
+<app-page-titre
+  icone="💬"
+  titre="Avis citoyens"
+  texte="La sécurité des incidents, itinéraires et zones, notée de 1 à 5 par les citoyens."
+>
+  <a class="btn btn-outline" routerLink="/app/avis/statistiques">📊 Statistiques</a>
+  <a class="btn btn-primary" routerLink="/app/donner-un-avis">✍️ Donner un avis</a>
+</app-page-titre>
+
+<div class="stack">
+  @if (store.error() || error(); as message) {
+    <div class="alert alert-error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">Réessayer</button>
+    </div>
+  }
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  <div class="card-grid">
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">💬</span>
+      <div>
+        <p class="muted">Avis enregistrés</p>
+        <p class="chiffre">{{ store.avis().length }}</p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">⭐</span>
+      <div>
+        <p class="muted">Note moyenne</p>
+        <p class="chiffre">{{ store.moyenne() | number: '1.1-1' }} <small>/ 5</small></p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">🙋</span>
+      <div>
+        <p class="muted">Mes avis</p>
+        <p class="chiffre">{{ store.mesAvis().length }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filtres" role="group" aria-label="Filtrer les avis">
+      @for (f of filtres; track f.key) {
+        <button
+          type="button"
+          class="filtre"
+          [class.actif]="filtre() === f.key"
+          [attr.aria-pressed]="filtre() === f.key"
+          (click)="filtre.set(f.key)"
+        >
+          {{ f.label }} <strong>{{ compte(f.key) }}</strong>
+        </button>
+      }
+    </div>
+    <div class="field recherche">
+      <label for="recherche-avis">Rechercher</label>
+      <input
+        id="recherche-avis"
+        type="search"
+        class="input"
+        placeholder="Numéro de cible ou commentaire"
+        [ngModel]="recherche()"
+        (ngModelChange)="recherche.set($event)"
+      />
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Cible</th>
+            <th scope="col">Note</th>
+            <th scope="col">Commentaire</th>
+            <th scope="col">Date</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of affiches(); track a.id) {
+            <tr>
+              <td>{{ cibleLabel(a.typeCible) }} n° {{ a.cibleId }}</td>
+              <td>
+                <app-etoiles [note]="a.note" />
+                <span [class]="noteBadge(a.note)">{{ niveaux[a.note] }}</span>
+              </td>
+              <td>{{ a.commentaire || '—' }}</td>
+              <td>{{ a.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <div class="actions">
+                  @if (estAuteur(a)) {
+                    <a
+                      class="btn btn-outline btn-sm"
+                      [routerLink]="['/app/avis', a.id, 'modifier']"
+                    >
+                      Modifier
+                    </a>
+                  }
+                  @if (estAuteur(a) || admin) {
+                    <button type="button" class="btn btn-danger btn-sm" (click)="supprimer(a)">
+                      Supprimer
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="muted">
+                {{ store.loading() ? 'Chargement des avis…' : 'Aucun avis ne correspond.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
