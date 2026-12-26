@@ -15,13 +15,13 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    @Value("${notification.rabbitmq.exchange:saferoute.incidents.exchange}")
+    @Value("${notification.rabbitmq.exchange:saferoute.exchange}")
     private String exchangeName;
 
     @Value("${notification.rabbitmq.queue:notification.incident.validated.queue}")
     private String queueName;
 
-    @Value("${notification.rabbitmq.routing-key:incident.validated}")
+    @Value("${notification.rabbitmq.routing-key:incident.located}")
     private String routingKey;
 
     @Value("${notification.rabbitmq.dlx-exchange:saferoute.incidents.dlx}")
@@ -29,6 +29,15 @@ public class RabbitConfig {
 
     @Value("${notification.rabbitmq.dlq:notification.incident.validated.dlq}")
     private String dlqName;
+
+    @Value("${notification.riskzone.exchange}")
+    private String saferouteExchangeName;
+
+    @Value("${notification.riskzone.queue}")
+    private String riskZoneQueueName;
+
+    @Value("${notification.riskzone.dlq}")
+    private String riskZoneDlqName;
 
     @Bean
     public TopicExchange incidentExchange() {
@@ -61,6 +70,36 @@ public class RabbitConfig {
     @Bean
     public Binding dlqBinding(Queue incidentValidatedDlq, DirectExchange deadLetterExchange) {
         return BindingBuilder.bind(incidentValidatedDlq).to(deadLetterExchange).with(dlqName);
+    }
+
+    // ─── Zones à risque (MS5) : exchange commun du projet ───
+
+    @Bean
+    public TopicExchange saferouteExchange() {
+        return ExchangeBuilder.topicExchange(saferouteExchangeName).durable(true).build();
+    }
+
+    @Bean
+    public Queue riskZoneQueue() {
+        return QueueBuilder.durable(riskZoneQueueName)
+                .deadLetterExchange(dlxExchangeName)
+                .deadLetterRoutingKey(riskZoneDlqName)
+                .build();
+    }
+
+    @Bean
+    public Queue riskZoneDlq() {
+        return QueueBuilder.durable(riskZoneDlqName).build();
+    }
+
+    @Bean
+    public Binding riskZoneBinding(Queue riskZoneQueue, TopicExchange saferouteExchange) {
+        return BindingBuilder.bind(riskZoneQueue).to(saferouteExchange).with("riskzone.#");
+    }
+
+    @Bean
+    public Binding riskZoneDlqBinding(Queue riskZoneDlq, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(riskZoneDlq).to(deadLetterExchange).with(riskZoneDlqName);
     }
 
     @Bean

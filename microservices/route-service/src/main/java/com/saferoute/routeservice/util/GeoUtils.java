@@ -18,6 +18,19 @@ public final class GeoUtils {
         return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    /** Distance in metres from point p to the segment [a, b]; points are {lat, lng}. Accurate at city scale. */
+    public static double distanceToSegmentM(double[] p, double[] a, double[] b) {
+        double metresPerDegree = Math.toRadians(1) * EARTH_RADIUS_KM * 1000;
+        double cosLat = Math.cos(Math.toRadians(p[0]));
+        double bx = (b[1] - a[1]) * cosLat;
+        double by = b[0] - a[0];
+        double px = (p[1] - a[1]) * cosLat;
+        double py = p[0] - a[0];
+        double squared = bx * bx + by * by;
+        double t = squared == 0 ? 0 : Math.max(0, Math.min(1, (px * bx + py * by) / squared));
+        return Math.hypot(px - t * bx, py - t * by) * metresPerDegree;
+    }
+
     /** Parses a {@code "lat,lng"} string. Throws {@link IllegalArgumentException} if invalid. */
     public static double[] parseLatLng(String value, String paramName) {
         if (value == null || value.isBlank()) {

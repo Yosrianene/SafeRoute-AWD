@@ -1,0 +1,172 @@
+<app-page-titre
+  icone="📍"
+  titre="Zones à risque"
+  texte="Calculées à partir des incidents validés. Cliquez sur la carte pour connaître le risque d’un point."
+>
+  <button type="button" class="btn btn-outline" [disabled]="store.loading()" (click)="actualiser()">
+    🔄 Actualiser
+  </button>
+  @if (admin) {
+    <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="recalculer()">
+      {{ busy() ? 'Recalcul en cours…' : '🧮 Recalculer' }}
+    </button>
+  }
+</app-page-titre>
+
+<div class="stack">
+  @if (store.error() || error(); as message) {
+    <div class="alert alert-error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="actualiser()">Réessayer</button>
+    </div>
+  }
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  @if (alertes.alertesZones().length) {
+    <section class="card">
+      <h2 class="card-title">🔔 Alertes de mes zones ({{ alertes.alertesZones().length }})</h2>
+      <ul class="alertes">
+        @for (a of alertes.alertesZones(); track a.id) {
+          <li>
+            <div>
+              <strong>{{ a.title }}</strong>
+              <small class="muted">{{ a.message }} {{ a.date | date: 'dd/MM HH:mm' }}</small>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" (click)="lue(a)">Lu</button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <div class="card-grid">
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">📍</span>
+      <div>
+        <p class="muted">Zones à risque</p>
+        <p class="chiffre">{{ store.zones().length }}</p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">🚨</span>
+      <div>
+        <p class="muted">Risque élevé</p>
+        <p class="chiffre">{{ store.elevees().length }}</p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">⚠️</span>
+      <div>
+        <p class="muted">Incidents pris en compte</p>
+        <p class="chiffre">{{ incidents() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="filtres" role="group" aria-label="Filtrer par niveau de risque">
+      @for (f of filtres; track f.key) {
+        <button
+          type="button"
+          class="filtre"
+          [class.actif]="filtre() === f.key"
+          [attr.aria-pressed]="filtre() === f.key"
+          (click)="filtre.set(f.key)"
+        >
+          {{ f.label }} <strong>{{ compte(f.key) }}</strong>
+        </button>
+      }
+    </div>
+    <button
+      type="button"
+      class="filtre"
+      [class.actif]="chaleurActive()"
+      [attr.aria-pressed]="chaleurActive()"
+      (click)="basculerChaleur()"
+    >
+      🔥 Carte de chaleur
+    </button>
+  </div>
+
+  <div #blocCarte class="card carte">
+    <app-zone-map
+      [zones]="affichees()"
+      [chaleur]="chaleur()"
+      [score]="score()"
+      (pointChoisi)="scorer($event)"
+    />
+  </div>
+
+  <div class="card table-card">
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Niveau</th>
+            <th scope="col">Score</th>
+            <th scope="col">Incidents</th>
+            <th scope="col">Position</th>
+            <th scope="col">Rayon</th>
+            <th scope="col">Mise à jour</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (z of affichees(); track z.id) {
+            <tr>
+              <td>
+                <span [class]="niveaux[z.level].badge">{{ niveaux[z.level].label }}</span>
+              </td>
+              <td>
+                <strong>{{ z.riskScore }}</strong> <span class="muted">/ 100</span>
+              </td>
+              <td>{{ z.incidentCount }}</td>
+              <td class="mono">{{ z.latitude.toFixed(4) }}, {{ z.longitude.toFixed(4) }}</td>
+              <td>{{ z.radiusMeters }} m</td>
+              <td>{{ z.lastUpdated | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <div class="actions">
+                  <button type="button" class="btn btn-outline btn-sm" (click)="voir(z)">
+                    Voir
+                  </button>
+                  @if (alertes.charge() && !alertes.error()) {
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class]="alertes.suivie(z.id) ? 'btn-primary' : 'btn-outline'"
+                      [attr.aria-pressed]="alertes.suivie(z.id)"
+                      title="Être prévenu d’un nouvel incident ou d’un changement de niveau"
+                      (click)="suivre(z)"
+                    >
+                      🔔 {{ alertes.suivie(z.id) ? 'Suivie' : 'Suivre' }}
+                    </button>
+                  }
+                  <a
+                    class="btn btn-outline btn-sm"
+                    routerLink="/app/donner-un-avis"
+                    [queryParams]="{ type: 'ZONE', cible: z.id }"
+                    >Donner un avis</a
+                  >
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="muted">
+                {{
+                  store.loading()
+                    ? 'Chargement des zones…'
+                    : store.zones().length
+                      ? 'Aucune zone de ce niveau.'
+                      : 'Aucune zone : elles apparaissent dès qu’un incident est validé.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

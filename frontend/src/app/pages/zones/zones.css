@@ -1,0 +1,53 @@
+.chiffre {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtre {
+  padding: 8px 14px;
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filtre.actif {
+  border-color: var(--sr-primary);
+  background: var(--sr-primary-light);
+  color: var(--sr-primary-dark);
+}
+
+/* isolation : les calques de Leaflet restent sous la barre du haut et le menu */
+.carte {
+  isolation: isolate;
+  height: 420px;
+  padding: 12px;
+}
+
+.alertes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alertes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sr-border);
+}
+
+.alertes small {
+  display: block;
+}

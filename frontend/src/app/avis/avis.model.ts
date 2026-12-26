@@ -45,7 +45,7 @@ export interface AvisStats {
 export const TYPES_CIBLE: { key: TypeCible; label: string; icone: string; aide: string }[] = [
   { key: 'INCIDENT', label: 'Incident', icone: '⚠️', aide: 'Numéro du signalement' },
   { key: 'ROUTE', label: 'Itinéraire', icone: '🛣️', aide: 'Numéro de l’itinéraire' },
-  { key: 'ZONE', label: 'Zone à risque', icone: '📍', aide: 'Identifiant de la zone' },
+  { key: 'ZONE', label: 'Zone à risque', icone: '📍', aide: 'Zone à risque' },
 ];
 
 // Échelle de la note de sécurité, de 1 à 5

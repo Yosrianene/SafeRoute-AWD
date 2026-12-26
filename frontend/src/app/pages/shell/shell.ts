@@ -1,11 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { interval } from 'rxjs';
 import { AvisStore } from '../../avis/avis.store';
 import { APP_URL } from '../../config';
 import { initials, roleLabel } from '../../core/labels';
 import { SessionStore } from '../../core/session.store';
 import { IncidentStore } from '../../incidents/incident.store';
 import { isAdmin, keycloak, username } from '../../keycloak';
+import { NotificationStore } from '../../notifications/notification.store';
 import { LieuField } from '../../routes/lieu-field';
 import { Lieu } from '../../routes/route.model';
 import { TrajetStore } from '../../routes/trajet.store';
@@ -13,6 +16,7 @@ import { Voix } from '../../routes/voix';
 import { Icon } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
 import { SosStore } from '../../sos/sos.store';
+import { ZoneStore } from '../../zones/zone.store';
 
 interface MenuItem {
   label: string;
@@ -35,6 +39,8 @@ export class Shell {
   private readonly trajets = inject(TrajetStore);
   private readonly avis = inject(AvisStore);
   private readonly sos = inject(SosStore);
+  private readonly zones = inject(ZoneStore);
+  private readonly notifications = inject(NotificationStore);
   protected readonly voix = inject(Voix);
 
   protected readonly user = computed(() => {
@@ -63,6 +69,8 @@ export class Shell {
       items: [
         { label: 'Signalements', icone: '⚠️', link: '/app/incidents' },
         { label: 'Signaler un incident', icone: '📢', link: '/app/signaler' },
+        { label: 'Zones à risque', icone: '📍', link: '/app/zones' },
+        { label: 'Notifications', icone: '🔔', link: '/app/notifications' },
         { label: 'Avis citoyens', icone: '💬', link: '/app/avis' },
         { label: 'Donner un avis', icone: '✍️', link: '/app/donner-un-avis' },
         { label: 'Mon profil', icone: '👤', link: '/app/profile' },
@@ -88,6 +96,8 @@ export class Shell {
       '/app/itineraires': { nombre: this.trajets.itineraires()?.length ?? 0, couleur: '' },
       '/app/favoris': { nombre: this.trajets.favoris()?.length ?? 0, couleur: 'ambre' },
       '/app/historique': { nombre: this.trajets.historique()?.length ?? 0, couleur: 'bleu' },
+      '/app/zones': { nombre: this.zones.elevees().length, couleur: 'ambre' },
+      '/app/notifications': { nombre: this.notifications.nonLues().length, couleur: 'ambre' },
       '/app/avis': { nombre: this.avis.avis().length, couleur: '' },
       '/app/sos': { nombre: this.sos.mesAlertesActives().length, couleur: 'ambre' },
       '/app/admin-sos': { nombre: this.sos.alertesActivesAdmin().length, couleur: 'ambre' },
@@ -100,6 +110,11 @@ export class Shell {
     { nom: 'Incident Service', ok: etat(this.incidents.error(), !this.incidents.loading()) },
     { nom: 'Route Service', ok: etat(this.trajets.error(), !!this.trajets.itineraires()) },
     { nom: 'Feedback Service', ok: etat(this.avis.error(), this.avis.charge()) },
+    { nom: 'Risk Zone Service', ok: etat(this.zones.error(), this.zones.charge()) },
+    {
+      nom: 'Notification Service',
+      ok: etat(this.notifications.error(), this.notifications.charge()),
+    },
     { nom: 'SoS Service', ok: etat(this.sos.error(), this.sos.charge()) },
   ]);
   protected readonly etatGlobal = computed(() => {
@@ -110,6 +125,10 @@ export class Shell {
 
   constructor() {
     this.actualiser();
+    // Nouvelles notifications toutes les 15 s
+    interval(15_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.notifications.load());
   }
 
   protected actualiser(): void {
@@ -118,6 +137,8 @@ export class Shell {
     this.trajets.load();
     this.avis.load();
     this.sos.load();
+    this.zones.load();
+    this.notifications.load();
   }
 
   protected chercher(e: Event): void {

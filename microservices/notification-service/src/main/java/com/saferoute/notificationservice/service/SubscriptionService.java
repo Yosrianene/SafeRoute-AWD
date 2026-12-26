@@ -1,5 +1,6 @@
 package com.saferoute.notificationservice.service;
 
+import com.saferoute.notificationservice.config.RiskZoneClient;
 import com.saferoute.notificationservice.document.Subscription;
 import com.saferoute.notificationservice.dto.SubscriptionRequest;
 import com.saferoute.notificationservice.dto.SubscriptionResponse;
@@ -22,18 +23,20 @@ public class SubscriptionService {
 
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionMapper subscriptionMapper;
+    private final RiskZoneClient riskZones;
 
+    /** La zone doit exister dans MS5 : un nom libre ne recevrait jamais d'alerte. */
     public Mono<SubscriptionResponse> subscribe(String userId, SubscriptionRequest request) {
         String normalizedZone = request.getZone().trim();
         return subscriptionRepository.findByUserIdAndZoneIgnoreCase(userId, normalizedZone)
-                .switchIfEmpty(Mono.defer(() -> {
+                .switchIfEmpty(Mono.defer(() -> riskZones.zone(normalizedZone).flatMap(zone -> {
                     Subscription sub = Subscription.builder()
                             .userId(userId)
-                            .zone(normalizedZone)
+                            .zone(zone.id())
                             .createdAt(Instant.now())
                             .build();
                     return subscriptionRepository.save(sub);
-                }))
+                })))
                 .map(subscriptionMapper::toResponse)
                 .doOnSuccess(r -> log.info("Abonnement zone='{}' pour userId={}", normalizedZone, userId));
     }

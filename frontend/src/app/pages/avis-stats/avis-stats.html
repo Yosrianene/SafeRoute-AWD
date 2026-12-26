@@ -26,8 +26,14 @@
         required
         maxlength="36"
         placeholder="Ex. : 12"
+        [attr.list]="typeCible === 'ZONE' ? 'zones' : null"
         [(ngModel)]="cibleId"
       />
+      <datalist id="zones">
+        @for (z of zoneStore.zones(); track z.id) {
+          <option [value]="z.id">{{ zoneTexte(z) }}</option>
+        }
+      </datalist>
     </div>
     <button type="submit" class="btn btn-primary" [disabled]="f.invalid">Afficher</button>
   </form>

@@ -2,6 +2,8 @@ package com.saferoute.routeservice.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.saferoute.routeservice.config.RiskZoneClient;
+import com.saferoute.routeservice.config.RiskZoneClient.Zone;
 import com.saferoute.routeservice.dto.ItineraryRequest;
 import com.saferoute.routeservice.dto.RouteOptionResponse;
 import com.saferoute.routeservice.dto.SafeRouteSuggestionResponse;
@@ -14,7 +16,6 @@ import com.saferoute.routeservice.util.GeoUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
@@ -24,9 +25,10 @@ import java.util.List;
 
 /**
  * Route search (MS3): builds a direct route and two detours between a departure and an arrival,
- * scores each one with the local {@link RiskEstimator} and recommends the safest.
+ * scores each one with the risk zones of MS5 and recommends the safest.
  *
- * <p>Safety score = 100 - average risk (0..100) of 5 points sampled along the route.
+ * <p>Safety score = 100 - score (0..100) of the most dangerous zone crossed; 100 if no zone is crossed.
+ * If MS5 does not answer, the request fails with 503: no score is invented.
  */
 @Slf4j
 @Service
@@ -38,7 +40,7 @@ public class RouteSearchService {
     /** Sideways offset of the detour point, as a fraction of the direct segment. */
     private static final double DETOUR_FACTOR = 0.2;
 
-    private final RiskEstimator riskEstimator;
+    private final RiskZoneClient riskZones;
     private final ItineraryService itineraryService;
     private final SafeRouteRepository safeRouteRepository;
     private final ObjectMapper objectMapper;
@@ -117,21 +119,11 @@ public class RouteSearchService {
                         r.getItinerary().getId(), userId, r.getSafetyScore()));
     }
 
-    // ── Score of the direct route (used by SafeRouteService.analyse) ──────────
-    public Mono<Integer> scoreDirect(double fLat, double fLng, double tLat, double tLng) {
-        double[] start = {fLat, fLng};
-        double[] end = {tLat, tLng};
-        double[] mid = middle(start, end);
-        Candidate direct = new Candidate("direct", GeoUtils.haversineKm(fLat, fLng, tLat, tLng),
-                List.of(start, middle(start, mid), mid, middle(mid, end), end));
-        return score(direct).map(Scored::safetyScore);
-    }
-
-    // ── Options building ──────────────────────────────────────────────────────
-    private Mono<List<RouteOptionResponse>> buildOptions(double fLat, double fLng, double tLat, double tLng) {
-        return Flux.fromIterable(candidates(fLat, fLng, tLat, tLng))
-                .concatMap(this::score)
-                .collectList()
+    // ── Options building (also used by SafeRouteService.analyse) ──────────────────────────────────────────────────────
+    /** The direct route first, then the two detours. */
+    Mono<List<RouteOptionResponse>> buildOptions(double fLat, double fLng, double tLat, double tLng) {
+        return riskZones.zones()
+                .map(zones -> candidates(fLat, fLng, tLat, tLng).stream().map(c -> score(c, zones)).toList())
                 .map(this::toOptions);
     }
 
@@ -160,15 +152,22 @@ public class RouteSearchService {
                 List.of(start, middle(start, via), via, middle(via, end), end));
     }
 
-    private Mono<Scored> score(Candidate candidate) {
-        return Flux.fromIterable(candidate.points())
-                .map(p -> riskEstimator.riskAt(p[0], p[1]))
-                .collectList()
-                .map(risks -> {
-                    double average = risks.stream().mapToInt(Integer::intValue).average().orElse(50);
-                    int safety = (int) Math.round(Math.max(0, Math.min(100, 100 - average)));
-                    return new Scored(candidate, safety);
-                });
+    private static Scored score(Candidate candidate, List<Zone> zones) {
+        return new Scored(candidate, 100 - worstZoneCrossed(candidate.points(), zones));
+    }
+
+    private static int worstZoneCrossed(List<double[]> route, List<Zone> zones) {
+        return zones.stream().filter(z -> crosses(route, z)).mapToInt(Zone::riskScore).max().orElse(0);
+    }
+
+    private static boolean crosses(List<double[]> route, Zone zone) {
+        double[] center = {zone.latitude(), zone.longitude()};
+        for (int i = 1; i < route.size(); i++) {
+            if (GeoUtils.distanceToSegmentM(center, route.get(i - 1), route.get(i)) <= zone.radiusMeters()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<RouteOptionResponse> toOptions(List<Scored> scored) {

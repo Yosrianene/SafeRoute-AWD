@@ -11,6 +11,8 @@ import {
   sosStatutLabel,
 } from '../../sos/sos.model';
 import { SosStore } from '../../sos/sos.store';
+import { NIVEAUX_RISQUE, zoneAuPoint } from '../../zones/zone.model';
+import { ZoneStore } from '../../zones/zone.store';
 
 type FiltreSos = 'ACTIVES' | 'TOUTES' | 'RESOLUE' | 'ANNULEE';
 
@@ -22,7 +24,9 @@ type FiltreSos = 'ACTIVES' | 'TOUTES' | 'RESOLUE' | 'ANNULEE';
 })
 export class AdminSos {
   protected readonly store = inject(SosStore);
+  private readonly zoneStore = inject(ZoneStore);
   protected readonly admin = isAdmin();
+  protected readonly niveauxZone = NIVEAUX_RISQUE;
 
   protected readonly sosStatutLabel = sosStatutLabel;
   protected readonly sosStatutBadge = sosStatutBadge;
@@ -53,11 +57,7 @@ export class AdminSos {
     const q = this.recherche().trim().toLowerCase();
     return this.store.toutesAlertes().filter((a) => {
       const okStatut =
-        f === 'TOUTES'
-          ? true
-          : f === 'ACTIVES'
-            ? isSosOpen(a.statut)
-            : a.statut === f;
+        f === 'TOUTES' ? true : f === 'ACTIVES' ? isSosOpen(a.statut) : a.statut === f;
       if (!okStatut) return false;
       if (!q) return true;
       return (
@@ -72,7 +72,13 @@ export class AdminSos {
   constructor() {
     if (this.admin) {
       this.store.loadAdmin();
+      this.zoneStore.load();
     }
+  }
+
+  /** Zone à risque (MS5) où se trouve le citoyen, pour prévenir les secours. */
+  protected zone(a: SosAlert) {
+    return zoneAuPoint(this.zoneStore.zones(), { lat: a.latitude, lng: a.longitude });
   }
 
   protected compte(key: FiltreSos): number {

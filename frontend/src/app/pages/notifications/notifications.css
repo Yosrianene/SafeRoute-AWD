@@ -1,0 +1,70 @@
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filtre {
+  padding: 8px 14px;
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filtre.actif {
+  border-color: var(--sr-primary);
+  background: var(--sr-primary-light);
+  color: var(--sr-primary-dark);
+}
+
+.liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+.liste li + li {
+  border-top: 1px solid var(--sr-border);
+}
+
+.non-lue strong {
+  color: var(--sr-primary-dark);
+}
+
+.texte {
+  flex: 1 1 260px;
+}
+
+.texte small {
+  display: block;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.suivre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.suivre .input {
+  flex: 1 1 260px;
+}

@@ -43,7 +43,7 @@ mvn spring-boot:run
 | GET | `/api/routes/history` | Historique de l'utilisateur courant |
 | POST | `/api/routes/favorites` | Ajouter un favori |
 
-L'utilisateur est lu dans le token Keycloak (en-tête `Authorization: Bearer ...`), chacun ne voit que ses données. Le score de sécurité est calculé localement par `RiskEstimator` (simulation déterministe).
+L'utilisateur est lu dans le token Keycloak (en-tête `Authorization: Bearer ...`), chacun ne voit que ses données. Le score de sécurité vient des zones à risque de MS5 (`riskzone-service`, `RiskZoneClient`) : 100 moins le score de la zone la plus dangereuse traversée. Les alternatives proposées par l'analyse sont notées de la même façon. Si MS5 ne répond pas, la recherche et l'analyse renvoient 503 : aucun score n'est inventé.
 
 ---
 

@@ -1,0 +1,9 @@
+# Profil d'intégration : Keycloak commun du groupe (port 8180, infra/keycloak).
+# Lancer avec : spring-boot:run "-Dspring-boot.run.profiles=team"
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/saferoute}
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8180/realms/saferoute/protocol/openid-connect/certs}

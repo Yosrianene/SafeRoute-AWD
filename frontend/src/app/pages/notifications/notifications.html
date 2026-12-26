@@ -1,0 +1,149 @@
+<app-page-titre
+  icone="🔔"
+  titre="Notifications"
+  texte="Alertes de vos zones suivies et messages de SafeRoute."
+>
+  <button type="button" class="btn btn-outline" (click)="actualiser()">🔄 Actualiser</button>
+  <button
+    type="button"
+    class="btn btn-primary"
+    [disabled]="busy() || !store.nonLues().length"
+    (click)="executer(store.toutLire())"
+  >
+    ✓ Tout marquer comme lu
+  </button>
+</app-page-titre>
+
+<div class="stack">
+  @if (store.error() || error(); as message) {
+    <div class="alert alert-error" role="alert">
+      {{ message }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="actualiser()">Réessayer</button>
+    </div>
+  }
+
+  <div class="filtres" role="group" aria-label="Filtrer les notifications">
+    @for (f of filtres; track f.key) {
+      <button
+        type="button"
+        class="filtre"
+        [class.actif]="filtre() === f.key"
+        [attr.aria-pressed]="filtre() === f.key"
+        (click)="filtre.set(f.key)"
+      >
+        {{ f.label }} <strong>{{ compte(f.key) }}</strong>
+      </button>
+    }
+  </div>
+
+  <section class="card" aria-label="Liste des notifications">
+    <ul class="liste notifications">
+      @for (n of affichees(); track n.id) {
+        <li [class.non-lue]="n.status === 'UNREAD'">
+          <span class="icon-tile" aria-hidden="true">{{ type(n.type).icone }}</span>
+          <div class="texte">
+            <strong>{{ n.title }}</strong>
+            <small class="muted">{{ n.message }}</small>
+            <div class="actions">
+              <span class="badge badge-neutral">{{ type(n.type).label }}</span>
+              <span [class]="priorites[n.priority].badge"
+                >Priorité {{ priorites[n.priority].label.toLowerCase() }}</span
+              >
+              <small class="muted">{{ n.date | date: 'dd/MM/yyyy HH:mm' }}</small>
+            </div>
+          </div>
+          <div class="actions">
+            @if (n.status === 'UNREAD') {
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                [disabled]="busy()"
+                (click)="executer(store.lire(n.id))"
+              >
+                Lu
+              </button>
+            }
+            @if (n.status !== 'ARCHIVED') {
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                [disabled]="busy()"
+                (click)="executer(store.archiver(n.id))"
+              >
+                Archiver
+              </button>
+            }
+            <button
+              type="button"
+              class="btn-icon btn-icon-danger"
+              [attr.aria-label]="'Supprimer ' + n.title"
+              [disabled]="busy()"
+              (click)="supprimer(n)"
+            >
+              <app-icon name="trash" />
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">
+          {{ store.charge() || store.error() ? 'Aucune notification.' : 'Chargement…' }}
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">📍 Mes zones suivies ({{ suivies().length }})</h2>
+    <form class="suivre" (ngSubmit)="suivre()">
+      <select
+        name="zone"
+        class="input"
+        aria-label="Zone à suivre"
+        [disabled]="!aSuivre().length"
+        [(ngModel)]="zoneChoisie"
+      >
+        <option value="" disabled>
+          {{ aSuivre().length ? 'Choisissez une zone à risque' : 'Aucune autre zone à suivre' }}
+        </option>
+        @for (z of aSuivre(); track z.id) {
+          <option [value]="z.id">{{ zoneTexte(z) }}</option>
+        }
+      </select>
+      <button type="submit" class="btn btn-primary" [disabled]="busy() || !zoneChoisie">
+        🔔 Suivre
+      </button>
+    </form>
+    <ul class="liste zones">
+      @for (s of suivies(); track s.abonnement.id) {
+        <li>
+          <div class="texte">
+            @if (s.zone; as z) {
+              <div class="actions">
+                <span [class]="niveaux[z.level].badge">{{ niveaux[z.level].label }}</span>
+                <strong>{{ zoneTexte(z) }}</strong>
+              </div>
+            } @else {
+              <strong>{{ s.abonnement.zone }}</strong>
+              <small class="muted">
+                {{ zoneStore.error() ? 'Niveau de risque indisponible' : 'Plus de risque connu' }}
+              </small>
+            }
+            <small class="muted"
+              >Suivie depuis le {{ s.abonnement.createdAt | date: 'dd/MM/yyyy' }}</small
+            >
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="busy()"
+            (click)="executer(store.basculer(s.abonnement.zone))"
+          >
+            Ne plus suivre
+          </button>
+        </li>
+      } @empty {
+        <li class="muted">Vous ne suivez aucune zone.</li>
+      }
+    </ul>
+  </section>
+</div>

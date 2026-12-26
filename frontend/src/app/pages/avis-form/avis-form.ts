@@ -6,6 +6,8 @@ import { NIVEAUX, TYPES_CIBLE, TypeCible, avisErrorMessage } from '../../avis/av
 import { AvisStore } from '../../avis/avis.store';
 import { keycloak } from '../../keycloak';
 import { PageTitre } from '../../shared/page-titre';
+import { zoneTexte } from '../../zones/zone.model';
+import { ZoneStore } from '../../zones/zone.store';
 
 /**
  * Donner un avis (/app/donner-un-avis) ou modifier le sien (/app/avis/:id/modifier).
@@ -21,6 +23,9 @@ export class AvisFormulaire {
   private readonly api = inject(AvisApi);
   private readonly store = inject(AvisStore);
   private readonly router = inject(Router);
+
+  protected readonly zoneStore = inject(ZoneStore);
+  protected readonly zoneTexte = zoneTexte;
 
   protected readonly types = TYPES_CIBLE;
   protected readonly niveaux = NIVEAUX;
@@ -44,9 +49,16 @@ export class AvisFormulaire {
       this.charger(this.id);
       return;
     }
+    this.zoneStore.load();
     const type = route.queryParamMap.get('type') as TypeCible | null;
     if (type && TYPES_CIBLE.some((t) => t.key === type)) this.typeCible.set(type);
     this.cibleId = route.queryParamMap.get('cible') ?? '';
+  }
+
+  protected choisirType(type: TypeCible): void {
+    if (type === this.typeCible()) return;
+    this.typeCible.set(type);
+    this.cibleId = '';
   }
 
   protected aide(): string {

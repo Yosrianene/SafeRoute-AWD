@@ -1,5 +1,6 @@
 package com.saferoute.notificationservice.controller;
 
+import com.saferoute.notificationservice.config.RiskZoneClient;
 import com.saferoute.notificationservice.dto.SubscriptionRequest;
 import com.saferoute.notificationservice.dto.SubscriptionResponse;
 import com.saferoute.notificationservice.service.SubscriptionService;
@@ -7,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +25,7 @@ import reactor.core.publisher.Mono;
 public class SubscriptionController {
 
     private final SubscriptionService subscriptionService;
+    private final RiskZoneClient riskZones;
 
     private String getUserId(Jwt jwt) {
         return jwt != null ? jwt.getSubject() : "test-user";
@@ -34,9 +37,15 @@ public class SubscriptionController {
         return subscriptionService.getMySubscriptions(getUserId(jwt));
     }
 
+    @GetMapping("/zones")
+    @Operation(summary = "Lister les zones à risque de MS5 auxquelles on peut s'abonner")
+    public Mono<List<RiskZoneClient.Zone>> getZones() {
+        return riskZones.zones();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "S'abonner à une zone")
+    @Operation(summary = "S'abonner à une zone à risque (identifiant MS5)")
     public Mono<SubscriptionResponse> subscribe(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody SubscriptionRequest request) {

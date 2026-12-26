@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * Événement RabbitMQ reçu lorsqu'un incident est validé.
+ * Incident validé par MS2, publié par MS5 (incident.located) avec l'identifiant de sa zone.
  */
 @Data
 @Builder

@@ -7,6 +7,7 @@ import com.saferoute.notificationservice.exception.ForbiddenException;
 import com.saferoute.notificationservice.exception.ResourceNotFoundException;
 import com.saferoute.notificationservice.mapper.NotificationMapper;
 import com.saferoute.notificationservice.messaging.IncidentValidatedEvent;
+import com.saferoute.notificationservice.messaging.RiskZoneEvent;
 import com.saferoute.notificationservice.repository.NotificationRepository;
 import com.saferoute.notificationservice.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -207,6 +209,50 @@ public class NotificationService {
                             });
                 })
                 .then();
+    }
+
+    /**
+     * Zone à risque modifiée (MS5) : prévient les abonnés de cette zone quand son niveau change.
+     * Un abonnement à une zone de MS5 contient son identifiant (ex. "zone-8179-2253").
+     */
+    public Mono<Void> processRiskZone(RiskZoneEvent event) {
+        if (Objects.equals(event.getLevel(), event.getPreviousLevel())) {
+            return Mono.empty(); // seul le score a bougé : pas de notification
+        }
+        return subscriptionRepository.findByZoneIgnoreCase(event.getZoneId())
+                .flatMap(sub -> notificationRepository.existsByEventIdAndUserId(event.getEventId(), sub.getUserId())
+                        .filter(exists -> !exists)
+                        .flatMap(nouveau -> notificationRepository.save(riskZoneNotification(event, sub.getUserId()))))
+                .doOnNext(n -> log.info("Notification zone à risque créée pour userId={} zoneId={}",
+                        n.getUserId(), event.getZoneId()))
+                .then();
+    }
+
+    private static Notification riskZoneNotification(RiskZoneEvent event, String userId) {
+        boolean supprimee = event.getLevel() == null;
+        return Notification.builder()
+                .userId(userId)
+                .type(NotificationType.RISK_ZONE)
+                .title(supprimee ? "Zone suivie : plus de risque connu"
+                        : "Zone suivie : risque " + niveau(event.getLevel()))
+                .message(supprimee ? "Cette zone n'a plus aucun incident validé."
+                        : (event.getPreviousLevel() == null ? "Nouvelle zone à risque"
+                                : "Le risque était " + niveau(event.getPreviousLevel()))
+                                + " : score " + event.getRiskScore() + "/100, "
+                                + event.getIncidentCount() + " incident(s) validé(s).")
+                .priority(supprimee ? "LOW" : switch (event.getLevel()) {
+                    case "ELEVE" -> "HIGH";
+                    case "MOYEN" -> "NORMAL";
+                    default -> "LOW";
+                })
+                .referenceType("RiskZone")
+                .metadata(event.getZoneId())
+                .eventId(event.getEventId())
+                .build();
+    }
+
+    private static String niveau(String level) {
+        return "ELEVE".equals(level) ? "élevé" : level.toLowerCase();
     }
 
     private String mapSeverityToPriority(String severity) {

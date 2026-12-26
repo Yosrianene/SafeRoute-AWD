@@ -110,12 +110,16 @@ notification:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@saferoute.com}
     subject-prefix: "[SafeRoute]"
-  rabbitmq:
-    exchange: ${RABBIT_EXCHANGE:saferoute.incidents.exchange}
+  rabbitmq:                      # incidents validés par MS2, complétés avec leur zone par MS5
+    exchange: ${RABBIT_EXCHANGE:saferoute.exchange}
     queue: ${RABBIT_QUEUE:notification.incident.validated.queue}
-    routing-key: ${RABBIT_ROUTING_KEY:incident.validated}
+    routing-key: ${RABBIT_ROUTING_KEY:incident.located}
     dlx-exchange: ${RABBIT_DLX_EXCHANGE:saferoute.incidents.dlx}
     dlq: ${RABBIT_DLQ:notification.incident.validated.dlq}
+  riskzone:                      # événements riskzone.* publiés par MS5
+    exchange: ${RISKZONE_EXCHANGE:saferoute.exchange}
+    queue: ${RISKZONE_QUEUE:notification.riskzone.queue}
+    dlq: ${RISKZONE_DLQ:notification.riskzone.dlq}
 
 logging:
   level:

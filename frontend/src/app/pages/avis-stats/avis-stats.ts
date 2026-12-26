@@ -14,6 +14,8 @@ import {
 import { AvisStore } from '../../avis/avis.store';
 import { Etoiles } from '../../avis/etoiles';
 import { PageTitre } from '../../shared/page-titre';
+import { zoneTexte } from '../../zones/zone.model';
+import { ZoneStore } from '../../zones/zone.store';
 
 interface CibleNotee {
   typeCible: TypeCible;
@@ -32,6 +34,8 @@ interface CibleNotee {
 export class AvisStatistiques {
   private readonly api = inject(AvisApi);
   protected readonly store = inject(AvisStore);
+  protected readonly zoneStore = inject(ZoneStore);
+  protected readonly zoneTexte = zoneTexte;
 
   protected readonly types = TYPES_CIBLE;
   protected readonly niveaux = NIVEAUX;
@@ -62,6 +66,7 @@ export class AvisStatistiques {
 
   constructor() {
     this.store.load();
+    this.zoneStore.load();
     const params = inject(ActivatedRoute).snapshot.queryParamMap;
     const type = params.get('type') as TypeCible | null;
     this.typeCible = type && TYPES_CIBLE.some((t) => t.key === type) ? type : '';
