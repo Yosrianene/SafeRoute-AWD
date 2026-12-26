@@ -12,6 +12,8 @@ public interface SosAlertRepository extends JpaRepository<SosAlert, Long> {
 
     List<SosAlert> findByUserIdOrderByDateDesc(Long userId);
 
+    List<SosAlert> findByKeycloakIdOrderByDateDesc(String keycloakId);
+
     List<SosAlert> findByStatut(SosStatus statut);
 
     List<SosAlert> findByStatutInOrderByDateDesc(List<SosStatus> statuts);

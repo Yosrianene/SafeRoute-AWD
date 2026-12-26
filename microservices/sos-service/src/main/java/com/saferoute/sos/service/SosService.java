@@ -8,15 +8,21 @@ import com.saferoute.sos.dto.UpdateLocationRequest;
 import com.saferoute.sos.entity.EmergencyContact;
 import com.saferoute.sos.entity.SosAlert;
 import com.saferoute.sos.entity.SosStatus;
+import com.saferoute.sos.exception.BlockedUserException;
 import com.saferoute.sos.exception.BusinessConflictException;
 import com.saferoute.sos.exception.ResourceNotFoundException;
 import com.saferoute.sos.messaging.SosEventPublisher;
+import com.saferoute.sos.messaging.UserEventConsumer;
 import com.saferoute.sos.repository.EmergencyContactRepository;
 import com.saferoute.sos.repository.SosAlertRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +45,7 @@ public class SosService {
     private final EmergencyContactRepository emergencyContactRepository;
     private final UserIntegrationService userIntegrationService;
     private final SosEventPublisher sosEventPublisher;
+    private final ObjectProvider<UserEventConsumer> userEventConsumerProvider;
     private final Counter triggeredAlertsCounter;
     private final Counter resolvedAlertsCounter;
     private final Counter cancelledAlertsCounter;
@@ -48,11 +55,13 @@ public class SosService {
             EmergencyContactRepository emergencyContactRepository,
             UserIntegrationService userIntegrationService,
             SosEventPublisher sosEventPublisher,
+            ObjectProvider<UserEventConsumer> userEventConsumerProvider,
             MeterRegistry meterRegistry) {
         this.sosAlertRepository = sosAlertRepository;
         this.emergencyContactRepository = emergencyContactRepository;
         this.userIntegrationService = userIntegrationService;
         this.sosEventPublisher = sosEventPublisher;
+        this.userEventConsumerProvider = userEventConsumerProvider;
         this.triggeredAlertsCounter = Counter.builder("sos.alerts.triggered.total")
                 .description("Nombre total d'alertes SOS déclenchées")
                 .register(meterRegistry);
@@ -65,14 +74,18 @@ public class SosService {
     }
 
     /**
-     * POST /sos : Déclencher une alerte SOS
+     * POST /sos (ou /api/sos) : Déclencher une alerte SOS
      */
     public SosAlert triggerAlert(CreateSosRequest request, Long authenticatedUserId) {
+        String keycloakId = extractCurrentKeycloakId();
+        ensureUserNotBlocked(keycloakId);
+
         Long targetUserId = (authenticatedUserId != null) ? authenticatedUserId :
                 (request.getUserId() != null ? request.getUserId() : 1L);
 
         SosAlert alert = new SosAlert();
         alert.setUserId(targetUserId);
+        alert.setKeycloakId(keycloakId);
         alert.setLatitude(request.getLatitude());
         alert.setLongitude(request.getLongitude());
         alert.setMessage(request.getMessage() != null && !request.getMessage().isBlank()
@@ -84,25 +97,50 @@ public class SosService {
         SosAlert saved = sosAlertRepository.save(alert);
         triggeredAlertsCounter.increment();
 
-        log.info("[SOS SERVICE] Alerte #{} déclenchée pour l'utilisateur #{} (lat={}, lng={}).",
-                saved.getId(), targetUserId, saved.getLatitude(), saved.getLongitude());
+        log.info("[SOS SERVICE] Alerte #{} déclenchée pour userId={} keycloakId={} (lat={}, lng={}).",
+                saved.getId(), targetUserId, keycloakId, saved.getLatitude(), saved.getLongitude());
 
-        // S6 (Communication synchrone) : récupération des contacts d'urgence via OpenFeign (MS1) avec repli local
-        List<UserEmergencyContactDto> contacts = userIntegrationService.resolveEmergencyContacts(targetUserId);
+        // S6 (Communication synchrone) : récupération des contacts d'urgence via MS1 (OpenFeign + JWT) avec repli local
+        UserIntegrationService.ResolvedContacts resolved = userIntegrationService.resolveWithSource(keycloakId, targetUserId);
+        saved.setNotifiedContacts(resolved.contacts());
+        saved.setContactsSource(resolved.source());
 
-        // S7 (Communication asynchrone) : publication de l'événement métier sur RabbitMQ
-        sosEventPublisher.publishAlertTriggered(saved, contacts);
+        // S7 (Communication asynchrone) : publication de l'événement métier sur RabbitMQ (saferoute.exchange)
+        sosEventPublisher.publishAlertTriggered(saved, resolved.contacts());
 
         return saved;
     }
 
     /**
-     * GET /sos/me : Liste des alertes de l'utilisateur
+     * GET /sos/me (ou /api/sos/me) : Liste des alertes de l'utilisateur
      */
     @Transactional(readOnly = true)
     public List<SosAlert> getUserAlerts(Long userId) {
+        String keycloakId = extractCurrentKeycloakId();
+        if (keycloakId != null && userId == null) {
+            return sosAlertRepository.findByKeycloakIdOrderByDateDesc(keycloakId);
+        }
         Long targetUserId = (userId != null) ? userId : 1L;
         return sosAlertRepository.findByUserIdOrderByDateDesc(targetUserId);
+    }
+
+    private String extractCurrentKeycloakId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof JwtAuthenticationToken jwtAuth) {
+            return jwtAuth.getToken().getSubject();
+        }
+        return null;
+    }
+
+    private void ensureUserNotBlocked(String keycloakId) {
+        if (keycloakId == null) {
+            return;
+        }
+        UserEventConsumer consumer = userEventConsumerProvider.getIfAvailable();
+        if (consumer != null && consumer.isUserBlocked(keycloakId)) {
+            throw new BlockedUserException(
+                    "Votre compte a été bloqué par un administrateur (événement MS1 user.blocked).");
+        }
     }
 
     /**

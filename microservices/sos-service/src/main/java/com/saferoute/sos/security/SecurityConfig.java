@@ -43,9 +43,9 @@ public class SecurityConfig {
                                 "/actuator/info"
                         ).permitAll()
                         .antMatchers("/actuator/metrics/**", "/actuator/loggers/**").hasRole("ADMIN")
-                        .antMatchers(HttpMethod.GET, "/sos/active", "/sos/admin/**").hasRole("ADMIN")
-                        .antMatchers(HttpMethod.PUT, "/sos/*/resolve").hasRole("ADMIN")
-                        .antMatchers("/sos/**", "/emergency/**").authenticated()
+                        .antMatchers(HttpMethod.GET, "/sos/active", "/sos/admin/**", "/api/sos/active", "/api/sos/admin/**").hasRole("ADMIN")
+                        .antMatchers(HttpMethod.PUT, "/sos/*/resolve", "/api/sos/*/resolve").hasRole("ADMIN")
+                        .antMatchers("/sos/**", "/api/sos/**", "/emergency/**", "/api/emergency/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

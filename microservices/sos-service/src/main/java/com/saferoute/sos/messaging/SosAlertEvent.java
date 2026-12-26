@@ -16,6 +16,7 @@ public class SosAlertEvent implements Serializable {
     private String eventType;
     private Long alertId;
     private Long userId;
+    private String keycloakId;
     private Double latitude;
     private Double longitude;
     private String message;
@@ -30,6 +31,7 @@ public class SosAlertEvent implements Serializable {
             String eventType,
             Long alertId,
             Long userId,
+            String keycloakId,
             Double latitude,
             Double longitude,
             String message,
@@ -39,12 +41,21 @@ public class SosAlertEvent implements Serializable {
         this.eventType = eventType;
         this.alertId = alertId;
         this.userId = userId;
+        this.keycloakId = keycloakId;
         this.latitude = latitude;
         this.longitude = longitude;
         this.message = message;
         this.statut = statut;
         this.emergencyContacts = emergencyContacts;
         this.occurredAt = occurredAt;
+    }
+
+    public String getKeycloakId() {
+        return keycloakId;
+    }
+
+    public void setKeycloakId(String keycloakId) {
+        this.keycloakId = keycloakId;
     }
 
     public String getEventType() {

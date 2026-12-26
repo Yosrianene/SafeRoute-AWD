@@ -12,6 +12,7 @@ import { TrajetStore } from '../../routes/trajet.store';
 import { Voix } from '../../routes/voix';
 import { Icon } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
+import { SosStore } from '../../sos/sos.store';
 
 interface MenuItem {
   label: string;
@@ -33,6 +34,7 @@ export class Shell {
   private readonly incidents = inject(IncidentStore);
   private readonly trajets = inject(TrajetStore);
   private readonly avis = inject(AvisStore);
+  private readonly sos = inject(SosStore);
   protected readonly voix = inject(Voix);
 
   protected readonly user = computed(() => {
@@ -65,7 +67,7 @@ export class Shell {
         { label: 'Donner un avis', icone: '✍️', link: '/app/donner-un-avis' },
         { label: 'Mon profil', icone: '👤', link: '/app/profile' },
         { label: 'Contacts d’urgence', icone: '📞', link: '/app/contacts' },
-        { label: 'SOS & Urgences', icone: '🆘', link: '/app/soon', params: { service: 'sos' } },
+        { label: 'SOS & Urgences', icone: '🆘', link: '/app/sos' },
       ],
     },
     {
@@ -75,6 +77,7 @@ export class Shell {
             { label: 'Utilisateurs', icone: '👥', link: '/app/users' },
             { label: 'Modération', icone: '🛡️', link: '/app/moderation' },
             { label: 'Itinéraires citoyens', icone: '🧭', link: '/app/itineraires-citoyens' },
+            { label: 'Supervision SOS', icone: '🚨', link: '/app/admin-sos' },
           ]
         : [],
     },
@@ -86,6 +89,8 @@ export class Shell {
       '/app/favoris': { nombre: this.trajets.favoris()?.length ?? 0, couleur: 'ambre' },
       '/app/historique': { nombre: this.trajets.historique()?.length ?? 0, couleur: 'bleu' },
       '/app/avis': { nombre: this.avis.avis().length, couleur: '' },
+      '/app/sos': { nombre: this.sos.mesAlertesActives().length, couleur: 'ambre' },
+      '/app/admin-sos': { nombre: this.sos.alertesActivesAdmin().length, couleur: 'ambre' },
     }),
   );
 
@@ -95,6 +100,7 @@ export class Shell {
     { nom: 'Incident Service', ok: etat(this.incidents.error(), !this.incidents.loading()) },
     { nom: 'Route Service', ok: etat(this.trajets.error(), !!this.trajets.itineraires()) },
     { nom: 'Feedback Service', ok: etat(this.avis.error(), this.avis.charge()) },
+    { nom: 'SoS Service', ok: etat(this.sos.error(), this.sos.charge()) },
   ]);
   protected readonly etatGlobal = computed(() => {
     const services = this.services();
@@ -111,6 +117,7 @@ export class Shell {
     this.incidents.load();
     this.trajets.load();
     this.avis.load();
+    this.sos.load();
   }
 
   protected chercher(e: Event): void {

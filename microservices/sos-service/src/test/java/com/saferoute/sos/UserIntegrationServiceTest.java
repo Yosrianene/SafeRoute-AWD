@@ -16,19 +16,20 @@ import static org.mockito.Mockito.when;
 class UserIntegrationServiceTest {
 
     @Test
-    void whenFeignEnabledAndUserServiceResponds_returnsRemoteContacts() {
+    void whenFeignEnabledAndUserServiceRespondsByKeycloakId_returnsMs1Contacts() {
         UserServiceClient feignClient = Mockito.mock(UserServiceClient.class);
         EmergencyContactRepository localRepo = Mockito.mock(EmergencyContactRepository.class);
 
-        when(feignClient.getEmergencyContactsByUserId(1L))
+        when(feignClient.getEmergencyContactsByUserId("kc-uuid-123"))
                 .thenReturn(List.of(new UserEmergencyContactDto(10L, 1L, "Mère", "+216 20 000 111", "Mère")));
 
         UserIntegrationService service = new UserIntegrationService(feignClient, localRepo, true);
 
-        List<UserEmergencyContactDto> result = service.resolveEmergencyContacts(1L);
+        UserIntegrationService.ResolvedContacts resolved = service.resolveWithSource("kc-uuid-123", 1L);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getNom()).isEqualTo("Mère");
+        assertThat(resolved.source()).isEqualTo(UserIntegrationService.SOURCE_MS1);
+        assertThat(resolved.contacts()).hasSize(1);
+        assertThat(resolved.contacts().get(0).getNom()).isEqualTo("Mère");
     }
 
     @Test
@@ -36,7 +37,7 @@ class UserIntegrationServiceTest {
         UserServiceClient feignClient = Mockito.mock(UserServiceClient.class);
         EmergencyContactRepository localRepo = Mockito.mock(EmergencyContactRepository.class);
 
-        when(feignClient.getEmergencyContactsByUserId(1L))
+        when(feignClient.getEmergencyContactsByUserId("kc-uuid-123"))
                 .thenThrow(new RuntimeException("user-service unreachable"));
         EmergencyContact local = new EmergencyContact(1L, "Contact Secours Local", "+216 98 111 222", "Père");
         local.setId(5L);
@@ -44,9 +45,10 @@ class UserIntegrationServiceTest {
 
         UserIntegrationService service = new UserIntegrationService(feignClient, localRepo, true);
 
-        List<UserEmergencyContactDto> result = service.resolveEmergencyContacts(1L);
+        UserIntegrationService.ResolvedContacts resolved = service.resolveWithSource("kc-uuid-123", 1L);
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getNom()).isEqualTo("Contact Secours Local");
+        assertThat(resolved.source()).isEqualTo(UserIntegrationService.SOURCE_LOCAL_FALLBACK);
+        assertThat(resolved.contacts()).hasSize(1);
+        assertThat(resolved.contacts().get(0).getNom()).isEqualTo("Contact Secours Local");
     }
 }

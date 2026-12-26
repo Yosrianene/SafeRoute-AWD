@@ -22,8 +22,8 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@RequestMapping("/sos")
-@Tag(name = "MS4 - SoS Service", description = "Gestion des alertes d'urgence SOS (Safe Route)")
+@RequestMapping({"/sos", "/api/sos"})
+@Tag(name = "MS4 - SoS Service", description = "Gestion des alertes d'urgence SOS (Safe Route — routes /sos et /api/sos)")
 public class SosController {
 
     private final SosService sosService;
@@ -57,10 +57,10 @@ public class SosController {
             @ApiResponse(responseCode = "200", description = "Historique des alertes retourné")
     })
     public ResponseEntity<List<SosAlert>> getMyAlerts(
-            @Parameter(description = "Identifiant utilisateur dans l'en-tête")
+            @Parameter(description = "Identifiant utilisateur dans l'en-tête (mode démo local)")
             @RequestHeader(value = "X-User-Id", required = false) Long headerUserId,
-            @Parameter(description = "Identifiant utilisateur en paramètre de requête (pratique pour tester dans Swagger UI)")
-            @RequestParam(value = "userId", required = false, defaultValue = "1") Long paramUserId) {
+            @Parameter(description = "Identifiant utilisateur en paramètre de requête (ignoré si authentifié via JWT Keycloak sans userId)")
+            @RequestParam(value = "userId", required = false) Long paramUserId) {
         Long userId = (headerUserId != null) ? headerUserId : paramUserId;
         return ResponseEntity.ok(sosService.getUserAlerts(userId));
     }

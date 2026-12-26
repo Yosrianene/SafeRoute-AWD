@@ -1,11 +1,13 @@
 package com.saferoute.sos.controller;
 
+import com.saferoute.sos.client.dto.UserEmergencyContactDto;
 import com.saferoute.sos.dto.CreateEmergencyContactRequest;
 import com.saferoute.sos.dto.CreateSosRequest;
 import com.saferoute.sos.entity.EmergencyContact;
 import com.saferoute.sos.entity.SosAlert;
 import com.saferoute.sos.service.EmergencyContactService;
 import com.saferoute.sos.service.SosService;
+import com.saferoute.sos.service.UserIntegrationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -15,23 +17,39 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import javax.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
 
+/**
+ * Module complémentaire à MS1 (User Service).
+ * La gestion officielle des contacts d'urgence appartient à MS1 (/api/users/me/contacts).
+ * MS4 consulte MS1 via OpenFeign (JWT relay) et conserve un cache local uniquement en repli hors-ligne.
+ */
 @RestController
-@RequestMapping("/emergency")
-@Tag(name = "Module Emergency (Contacts & Alertes)", description = "Endpoints pour les contacts d'urgence et alias de déclenchement SOS")
+@RequestMapping({"/emergency", "/api/emergency"})
+@Tag(
+        name = "Module Emergency (Intégration MS1 & Repli local)",
+        description = "Alias SOS et lecture des contacts d'urgence via MS1 (user-service) avec repli local de secours"
+)
 public class EmergencyController {
 
     private final SosService sosService;
     private final EmergencyContactService emergencyContactService;
+    private final UserIntegrationService userIntegrationService;
 
-    public EmergencyController(SosService sosService, EmergencyContactService emergencyContactService) {
+    public EmergencyController(
+            SosService sosService,
+            EmergencyContactService emergencyContactService,
+            UserIntegrationService userIntegrationService) {
         this.sosService = sosService;
         this.emergencyContactService = emergencyContactService;
+        this.userIntegrationService = userIntegrationService;
     }
 
     @PostMapping("/sos")
@@ -53,22 +71,29 @@ public class EmergencyController {
     }
 
     @GetMapping("/contacts")
-    @Operation(summary = "Lister les contacts d'urgence de l'utilisateur", description = "Récupère les contacts d'urgence configurés")
+    @Operation(
+            summary = "Consulter les contacts d'urgence (MS1 prioritaire, repli local)",
+            description = "Interroge d'abord MS1 (user-service: GET /api/users/{keycloakId}/contacts) via OpenFeign, puis bascule sur le cache local si MS1 est hors-ligne."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Liste des contacts retournée")
     })
-    public ResponseEntity<List<EmergencyContact>> getContacts(
+    public ResponseEntity<List<UserEmergencyContactDto>> getContacts(
             @RequestHeader(value = "X-User-Id", required = false) Long headerUserId,
-            @Parameter(description = "Identifiant utilisateur (défaut = 1)")
-            @RequestParam(value = "userId", required = false, defaultValue = "1") Long paramUserId) {
+            @Parameter(description = "Identifiant utilisateur en mode démo local")
+            @RequestParam(value = "userId", required = false) Long paramUserId) {
         Long userId = (headerUserId != null) ? headerUserId : paramUserId;
-        return ResponseEntity.ok(emergencyContactService.getContactsByUserId(userId));
+        String keycloakId = extractCurrentKeycloakId();
+        return ResponseEntity.ok(userIntegrationService.resolveWithSource(keycloakId, userId).contacts());
     }
 
     @PostMapping("/contacts")
-    @Operation(summary = "Ajouter un contact d'urgence", description = "Ajoute un contact à prévenir en cas de danger")
+    @Operation(
+            summary = "[Repli local] Ajouter un contact de secours hors-ligne",
+            description = "Cache de secours MS4 lorsque MS1 (user-service) n'est pas disponible. En mode intégré, utiliser MS1 POST /api/users/me/contacts."
+    )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "201", description = "Contact d'urgence créé",
+            @ApiResponse(responseCode = "201", description = "Contact de secours créé",
                     headers = @Header(name = "Location", description = "URI du contact créé", schema = @Schema(type = "string"))),
             @ApiResponse(responseCode = "400", description = "Données de contact invalides (Problem Details)")
     })
@@ -84,13 +109,25 @@ public class EmergencyController {
     }
 
     @DeleteMapping("/contacts/{id}")
-    @Operation(summary = "Supprimer un contact d'urgence", description = "Supprime un contact par son identifiant")
+    @Operation(
+            summary = "[Repli local] Supprimer un contact de secours hors-ligne",
+            description = "Supprime un contact du cache local de secours MS4. En mode intégré, utiliser MS1 DELETE /api/users/me/contacts/{id}."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Contact supprimé"),
-            @ApiResponse(responseCode = "404", description = "Contact introuvable (Problem Details)")
+            @ApiResponse(responseCode = "404", description = "Contact introuvable")
     })
-    public ResponseEntity<Void> deleteContact(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteContact(
+            @Parameter(description = "ID du contact local") @PathVariable Long id) {
         emergencyContactService.deleteContact(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private String extractCurrentKeycloakId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof JwtAuthenticationToken jwtAuth) {
+            return jwtAuth.getToken().getSubject();
+        }
+        return null;
     }
 }

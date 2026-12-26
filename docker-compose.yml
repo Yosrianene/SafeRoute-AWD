@@ -43,9 +43,8 @@ services:
       - saferoute-net
 
   # ============================================================
-  # Serveur d'Identité & Sécurité (S8 - Keycloak)
+  # Serveur d'Identité & Sécurité (S8 - Keycloak, realm commun saferoute)
   # Console Admin : http://localhost:8180 (admin / admin)
-  # Realm auto-importé : saferoute (user/user123 [USER], admin/admin123 [ADMIN, USER])
   # ============================================================
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
@@ -59,27 +58,7 @@ services:
     ports:
       - "8180:8080"
     volumes:
-      - ./infrastructure/keycloak/saferoute-realm.json:/opt/keycloak/data/import/saferoute-realm.json:ro
-    networks:
-      - saferoute-net
-
-  # ============================================================
-  # Service Discovery (Eureka Server)
-  # Dashboard : http://localhost:8761
-  # ============================================================
-  eureka-server:
-    build:
-      context: ./infrastructure/eureka-server-sos
-    container_name: saferoute-eureka
-    environment:
-      SPRING_PROFILES_ACTIVE: docker
-    ports:
-      - "8761:8761"
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 6
+      - ./infra/keycloak/saferoute-realm.json:/opt/keycloak/data/import/saferoute-realm.json:ro
     networks:
       - saferoute-net
 
@@ -96,13 +75,11 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      eureka-server:
-        condition: service_healthy
       keycloak:
         condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      EUREKA_URI: http://eureka-server:8761/eureka/
+      EUREKA_URI: http://host.docker.internal:8761/eureka/
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-sos:5432/sos_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
@@ -113,31 +90,8 @@ services:
       SAFEROUTE_FEIGN_USER_ENABLED: "true"
     ports:
       - "8084:8084"
-    networks:
-      - saferoute-net
-
-  # ============================================================
-  # API Gateway (Point d'entrée unique)
-  # URL : http://localhost:8080
-  # ============================================================
-  api-gateway:
-    build:
-      context: ./infrastructure/api-gateway
-    container_name: saferoute-api-gateway
-    depends_on:
-      eureka-server:
-        condition: service_healthy
-      sos-service:
-        condition: service_started
-      keycloak:
-        condition: service_started
-    environment:
-      SPRING_PROFILES_ACTIVE: docker
-      EUREKA_URI: http://eureka-server:8761/eureka/
-      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/saferoute/protocol/openid-connect/certs
-      SAFEROUTE_SECURITY_ENABLED: "true"
-    ports:
-      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - saferoute-net
 

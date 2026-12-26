@@ -102,6 +102,17 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/avis-form/avis-form').then((m) => m.AvisFormulaire),
         title: 'Donner un avis',
       },
+      // SOS & Urgences (MS4)
+      {
+        path: 'sos',
+        loadComponent: () => import('./pages/sos/sos').then((m) => m.SosPage),
+        title: 'SOS & Urgences',
+      },
+      {
+        path: 'admin-sos',
+        loadComponent: () => import('./pages/admin-sos/admin-sos').then((m) => m.AdminSos),
+        title: 'Supervision SOS',
+      },
       {
         path: 'soon',
         component: Placeholder,

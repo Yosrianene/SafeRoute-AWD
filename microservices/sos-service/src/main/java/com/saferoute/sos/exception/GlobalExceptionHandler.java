@@ -41,6 +41,21 @@ public class GlobalExceptionHandler {
                 .body(problem);
     }
 
+    @ExceptionHandler(BlockedUserException.class)
+    public ResponseEntity<Map<String, Object>> handleBlockedUser(
+            BlockedUserException ex,
+            HttpServletRequest request) {
+        Map<String, Object> problem = buildProblem(
+                HttpStatus.FORBIDDEN,
+                "Compte bloqué",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
     @ExceptionHandler(BusinessConflictException.class)
     public ResponseEntity<Map<String, Object>> handleConflict(
             BusinessConflictException ex,
