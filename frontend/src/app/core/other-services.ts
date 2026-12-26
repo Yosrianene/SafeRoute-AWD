@@ -8,9 +8,7 @@ export interface OtherService {
   icon: IconName;
 }
 
-export const OTHER_SERVICES: OtherService[] = [
-  { slug: 'sos', label: 'SOS & Urgences', icon: 'alert' },
-];
+export const OTHER_SERVICES: OtherService[] = [];
 
 export function findOtherService(slug: string | null): OtherService | undefined {
   return OTHER_SERVICES.find((service) => service.slug === slug);

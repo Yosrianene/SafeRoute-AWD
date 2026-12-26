@@ -1,0 +1,284 @@
+<app-page-titre
+  icone="🆘"
+  titre="SOS & Urgences"
+  texte="Déclenchez une alerte SOS, partagez votre position GPS en temps réel et prévenez automatiquement vos contacts d’urgence (MS1)."
+>
+  <a class="btn btn-outline" routerLink="/app/contacts">📞 Mes contacts (MS1)</a>
+</app-page-titre>
+
+<div class="stack">
+  @if (store.error() || error(); as msg) {
+    <div class="alert alert-error" role="alert">
+      {{ msg }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="store.load()">Réessayer</button>
+    </div>
+  }
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  <div class="card-grid">
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">🚨</span>
+      <div>
+        <p class="muted">Alertes actives</p>
+        <p class="chiffre">{{ store.mesAlertesActives().length }}</p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">📋</span>
+      <div>
+        <p class="muted">Total de mes alertes</p>
+        <p class="chiffre">{{ store.mesAlertes().length }}</p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">✅</span>
+      <div>
+        <p class="muted">Résolues</p>
+        <p class="chiffre">{{ nbResolues() }}</p>
+      </div>
+    </div>
+    <div class="card info-card">
+      <span class="icon-tile" aria-hidden="true">📞</span>
+      <div>
+        <p class="muted">Contacts prévenus (MS1)</p>
+        <p class="chiffre">{{ store.contacts().length }}</p>
+      </div>
+    </div>
+  </div>
+
+  @if (alerteOuverte(); as active) {
+    <div class="card sos-active-banner">
+      <div class="sos-active-head">
+        <div>
+          <span [class]="sosStatutBadge(active.statut)">{{ sosStatutLabel(active.statut) }}</span>
+          <strong> Alerte SOS #{{ active.id }} en cours</strong>
+          <p class="muted">{{ active.message }}</p>
+          <p class="muted">
+            📍 {{ active.latitude.toFixed(5) }}, {{ active.longitude.toFixed(5) }} •
+            {{ active.date | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+        </div>
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="busyId() === active.id"
+            (click)="mettreAJourPosition(active)"
+          >
+            📍 Mettre à jour ma position
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            [disabled]="busyId() === active.id"
+            (click)="annuler(active)"
+          >
+            ✖ Annuler l’alerte
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="sos-grid">
+    <form class="card stack" #f="ngForm" (ngSubmit)="declencher()">
+      <h3>Déclencher une alerte SOS</h3>
+      <p class="muted">
+        Vos contacts d’urgence enregistrés dans MS1 (User Service) sont automatiquement récupérés et
+        prévenus via RabbitMQ.
+      </p>
+
+      <div class="presets" role="group" aria-label="Type d’urgence">
+        @for (p of presets; track p.key) {
+          <button
+            type="button"
+            class="preset"
+            [class.actif]="presetActif() === p.key"
+            [attr.aria-pressed]="presetActif() === p.key"
+            (click)="choisirPreset(p.key)"
+          >
+            <span aria-hidden="true">{{ p.icone }}</span> {{ p.label }}
+          </button>
+        }
+      </div>
+
+      <div class="field">
+        <label for="sos-lieu">Rechercher une adresse en Tunisie</label>
+        <app-lieu-field
+          champId="sos-lieu"
+          label="Lieu de l’urgence"
+          exemple="Ex. : Avenue Habib Bourguiba, Tunis…"
+          [nom]="lieuNom()"
+          (texte)="lieuNom.set($event)"
+          (lieu)="choisirLieu($event)"
+        />
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="sos-lat">Latitude</label>
+          <input
+            id="sos-lat"
+            name="latitude"
+            type="number"
+            step="any"
+            class="input"
+            required
+            min="-90"
+            max="90"
+            [ngModel]="position().lat"
+            (ngModelChange)="setPosition({ lat: $event })"
+          />
+        </div>
+        <div class="field">
+          <label for="sos-lng">Longitude</label>
+          <input
+            id="sos-lng"
+            name="longitude"
+            type="number"
+            step="any"
+            class="input"
+            required
+            min="-180"
+            max="180"
+            [ngModel]="position().lng"
+            (ngModelChange)="setPosition({ lng: $event })"
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="sos-message">Message d’urgence</label>
+        <textarea
+          id="sos-message"
+          name="message"
+          class="input"
+          rows="3"
+          required
+          maxlength="500"
+          placeholder="Décrivez brièvement la situation…"
+          [(ngModel)]="message"
+        ></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-danger" [disabled]="f.invalid || sending()">
+          {{ sending() ? 'Envoi SOS…' : '🆘 Déclencher une alerte SOS' }}
+        </button>
+        <button type="button" class="btn btn-outline" (click)="maPosition()">
+          📍 Ma position GPS
+        </button>
+      </div>
+    </form>
+
+    <div class="card carte">
+      <p class="muted">Cliquez sur la carte pour positionner l’alerte SOS.</p>
+      <app-incident-map
+        [selectable]="true"
+        [picked]="position()"
+        (positionChoisie)="position.set($event)"
+      />
+    </div>
+  </div>
+
+  <div class="card stack">
+    <div class="contacts-head">
+      <div>
+        <h3>Contacts d’urgence prévenus (synchronisés avec MS1)</h3>
+        <p class="muted">
+          La gestion (ajout / suppression) des contacts est assurée par MS1 User Service. MS4 les
+          récupère automatiquement lors d’un SOS.
+        </p>
+      </div>
+      <a class="btn btn-outline btn-sm" routerLink="/app/contacts">Gérer mes contacts →</a>
+    </div>
+
+    @if (store.contacts().length) {
+      <div class="contacts-list">
+        @for (c of store.contacts(); track c.id ?? c.telephone) {
+          <div class="contact-pill">
+            <strong>{{ c.nom || 'Contact' }}</strong>
+            @if (c.relation) {
+              <span class="badge badge-neutral">{{ c.relation }}</span>
+            }
+            <span class="muted">{{ c.telephone }}</span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="muted">
+        Aucun contact d’urgence trouvé.
+        <a routerLink="/app/contacts">Ajoutez vos proches dans Mes contacts d’urgence (MS1).</a>
+      </p>
+    }
+  </div>
+
+  <div class="card table-card">
+    <div class="table-head">
+      <h3>Mon historique d’alertes SOS</h3>
+    </div>
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Message</th>
+            <th scope="col">Position GPS</th>
+            <th scope="col">Date</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of store.mesAlertes(); track a.id) {
+            <tr>
+              <td>#{{ a.id }}</td>
+              <td>
+                <span [class]="sosStatutBadge(a.statut)">{{ sosStatutLabel(a.statut) }}</span>
+              </td>
+              <td>{{ a.message }}</td>
+              <td>{{ a.latitude.toFixed(4) }}, {{ a.longitude.toFixed(4) }}</td>
+              <td>{{ a.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                @if (isSosOpen(a.statut)) {
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      [disabled]="busyId() === a.id"
+                      (click)="mettreAJourPosition(a)"
+                    >
+                      MAJ GPS
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      [disabled]="busyId() === a.id"
+                      (click)="annuler(a)"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                } @else {
+                  <span class="muted">Clôturée</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="muted">
+                {{
+                  store.loading()
+                    ? 'Chargement des alertes SOS…'
+                    : 'Aucune alerte SOS enregistrée pour le moment.'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

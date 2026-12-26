@@ -1,0 +1,140 @@
+<app-page-titre
+  icone="🚨"
+  titre="Supervision SOS (Administration)"
+  texte="Suivez les alertes SOS actives en temps réel et clôturez les interventions des secours (MS4)."
+>
+  <button type="button" class="btn btn-outline" (click)="store.loadAdmin()">🔄 Actualiser</button>
+</app-page-titre>
+
+@if (!admin) {
+  <div class="alert alert-error" role="alert">
+    Accès réservé aux administrateurs (rôle ADMIN requis).
+  </div>
+} @else {
+  <div class="stack">
+    @if (error(); as msg) {
+      <div class="alert alert-error" role="alert">{{ msg }}</div>
+    }
+    @if (success()) {
+      <div class="alert alert-success" role="status">{{ success() }}</div>
+    }
+
+    <div class="card-grid">
+      <div class="card info-card">
+        <span class="icon-tile" aria-hidden="true">🚨</span>
+        <div>
+          <p class="muted">Alertes ouvertes</p>
+          <p class="chiffre">{{ store.alertesActivesAdmin().length }}</p>
+        </div>
+      </div>
+      <div class="card info-card">
+        <span class="icon-tile" aria-hidden="true">📋</span>
+        <div>
+          <p class="muted">Total historique</p>
+          <p class="chiffre">{{ store.toutesAlertes().length }}</p>
+        </div>
+      </div>
+      <div class="card info-card">
+        <span class="icon-tile" aria-hidden="true">✅</span>
+        <div>
+          <p class="muted">Résolues</p>
+          <p class="chiffre">{{ nbResolues() }}</p>
+        </div>
+      </div>
+      <div class="card info-card">
+        <span class="icon-tile" aria-hidden="true">✖</span>
+        <div>
+          <p class="muted">Annulées</p>
+          <p class="chiffre">{{ nbAnnulees() }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filtres" role="group" aria-label="Filtrer par statut">
+        @for (f of filtres; track f.key) {
+          <button
+            type="button"
+            class="filtre"
+            [class.actif]="filtre() === f.key"
+            [attr.aria-pressed]="filtre() === f.key"
+            (click)="filtre.set(f.key)"
+          >
+            {{ f.label }} <strong>{{ compte(f.key) }}</strong>
+          </button>
+        }
+      </div>
+      <div class="field recherche">
+        <label for="recherche-admin-sos">Rechercher</label>
+        <input
+          id="recherche-admin-sos"
+          type="search"
+          class="input"
+          placeholder="ID, utilisateur ou message…"
+          [ngModel]="recherche()"
+          (ngModelChange)="recherche.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Citoyen</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Message</th>
+              <th scope="col">Position GPS</th>
+              <th scope="col">Date</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of affiches(); track a.id) {
+              <tr>
+                <td>#{{ a.id }}</td>
+                <td>{{ a.keycloakId ? a.keycloakId.slice(0, 8) + '…' : 'Citoyen #' + a.userId }}</td>
+                <td>
+                  <span [class]="sosStatutBadge(a.statut)">{{ sosStatutLabel(a.statut) }}</span>
+                </td>
+                <td>{{ a.message }}</td>
+                <td>{{ a.latitude.toFixed(4) }}, {{ a.longitude.toFixed(4) }}</td>
+                <td>{{ a.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  @if (isSosOpen(a.statut)) {
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        [disabled]="busyId() === a.id"
+                        (click)="resoudre(a)"
+                      >
+                        ✅ Résoudre
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm"
+                        [disabled]="busyId() === a.id"
+                        (click)="annuler(a)"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="muted">Clôturée</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="muted">Aucune alerte SOS correspondante.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+}
