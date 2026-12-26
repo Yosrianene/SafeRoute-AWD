@@ -2,10 +2,10 @@ package com.saferoute.routeservice.service;
 
 import com.saferoute.routeservice.util.CurrentUser;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.saferoute.routeservice.dto.RouteOptionResponse;
 import com.saferoute.routeservice.dto.SafeRouteResponse;
-import com.saferoute.routeservice.entity.RiskLevel;
 import com.saferoute.routeservice.entity.SafeRoute;
 import com.saferoute.routeservice.exception.ResourceNotFoundException;
 import com.saferoute.routeservice.repository.SafeRouteRepository;
@@ -16,15 +16,13 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
  * Business logic for analysing route safety and managing safe-route records.
  *
- * <p>The safety score is computed locally (see {@link RouteSearchService#scoreDirect}),
- * so the same itinerary always gets the same score.
+ * <p>The score and the alternatives come from the risk zones of MS5 (see {@link RouteSearchService}).
  */
 @Slf4j
 @Service
@@ -41,22 +39,19 @@ public class SafeRouteService {
     public Mono<SafeRouteResponse> analyse(Long itineraryId, CurrentUser user) {
         return itineraryService.findOwned(itineraryId, user)
                 .flatMap(itinerary -> {
-                    double distance = itinerary.getDistance() != null ? itinerary.getDistance() : 0;
-
-                    // Score deterministe calcule localement : meme resultat a chaque appel
-                    return routeSearchService.scoreDirect(itinerary.getStartLat(), itinerary.getStartLng(),
+                    // Trajet direct et detours, notes avec les zones a risque de MS5
+                    return routeSearchService.buildOptions(itinerary.getStartLat(), itinerary.getStartLng(),
                                     itinerary.getEndLat(), itinerary.getEndLng())
-                            .flatMap(safetyScore -> {
-                                String riskLevel = RiskLevel.fromSafetyScore(safetyScore).name();
-                                String altsJson = toJson(generateAlternatives(
-                                        itinerary.getStartLocation(), itinerary.getEndLocation(), distance));
+                            .flatMap(options -> {
+                                RouteOptionResponse direct = options.get(0);
+                                String altsJson = toJson(options.stream().skip(1).map(SafeRouteService::describe).toList());
 
                                 // Upsert: replace existing analysis if one already exists
                                 return safeRouteRepository.findByItineraryId(itineraryId)
                                         .defaultIfEmpty(SafeRoute.builder().itineraryId(itineraryId).build())
                                         .flatMap(sr -> {
-                                            sr.setSafetyScore(safetyScore);
-                                            sr.setRiskLevel(riskLevel);
+                                            sr.setSafetyScore(direct.getSafetyScore());
+                                            sr.setRiskLevel(direct.getRiskLevel());
                                             sr.setAlternativeRoutes(altsJson);
                                             sr.setAnalyzedAt(LocalDateTime.now());
                                             return safeRouteRepository.save(sr);
@@ -100,18 +95,9 @@ public class SafeRouteService {
 
     // ── Algorithm helpers ─────────────────────────────────────────────────────
 
-    private List<String> generateAlternatives(String start, String end, double distance) {
-        List<String> alternatives = new ArrayList<>();
-        if (distance > 2) {
-            alternatives.add("Alternative 1 : axe principal de " + start + " vers " + end
-                    + " (plus rapide, plus de circulation)");
-            alternatives.add("Alternative 2 : passage par le centre-ville (plus lent, bien éclairé)");
-        }
-        if (distance > 10) {
-            alternatives.add("Alternative 3 : transports en commun de " + start + " vers " + end
-                    + " (option la plus sûre)");
-        }
-        return alternatives;
+    private static String describe(RouteOptionResponse o) {
+        return o.getLabel() + " : " + o.getDistanceKm() + " km, " + o.getDurationMinutes()
+                + " min, sécurité " + o.getSafetyScore() + "/100";
     }
 
     private String toJson(List<String> list) {
@@ -123,37 +109,14 @@ public class SafeRouteService {
         }
     }
 
-    /** Reads alternatives stored either as ["text", ...] or as [{"name": ..., ...}, ...] (seed data). */
     private List<String> fromJson(String json) {
         if (json == null || json.isBlank()) return Collections.emptyList();
         try {
-            JsonNode root = objectMapper.readTree(json);
-            List<String> result = new ArrayList<>();
-            if (root != null && root.isArray()) {
-                for (JsonNode node : root) {
-                    if (node.isTextual()) {
-                        result.add(node.asText());
-                    } else if (node.isObject() && node.hasNonNull("name")) {
-                        result.add(describe(node));
-                    }
-                }
-            }
-            return result;
+            return objectMapper.readValue(json, new TypeReference<List<String>>() {});
         } catch (JsonProcessingException e) {
             log.warn("Failed to deserialize alternatives from JSON", e);
             return Collections.emptyList();
         }
-    }
-
-    private String describe(JsonNode node) {
-        StringBuilder sb = new StringBuilder(node.get("name").asText());
-        if (node.hasNonNull("extraDistanceKm")) {
-            sb.append(" (+").append(node.get("extraDistanceKm").asText()).append(" km)");
-        }
-        if (node.hasNonNull("riskLevel")) {
-            sb.append(" - risque ").append(node.get("riskLevel").asText());
-        }
-        return sb.toString();
     }
 
     // ── Mapping ───────────────────────────────────────────────────────────────

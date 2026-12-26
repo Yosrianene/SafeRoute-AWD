@@ -9,6 +9,7 @@ import { Favoris } from '../pages/favoris/favoris';
 import { Historique } from '../pages/historique/historique';
 import { Dashboard } from '../pages/dashboard/dashboard';
 import { Itineraires } from '../pages/itineraires/itineraires';
+import { Zone } from '../zones/zone.model';
 import { Guidage } from './guidage';
 import { chercherLieux } from './lieux';
 import { Itinerary } from './route.model';
@@ -122,11 +123,29 @@ describe('Trajets', () => {
     );
   });
 
+  it('note les trajets avec les zones à risque de MS5', () => {
+    const zone = (riskScore: number, level: 'FAIBLE' | 'ELEVE', latitude: number): Zone => ({
+      id: `zone-${latitude}`,
+      latitude,
+      longitude: 10.005,
+      radiusMeters: 200,
+      riskScore,
+      level,
+      incidentCount: 1,
+      lastUpdated: '',
+    });
+    const zones = [zone(10, 'FAIBLE', 36.81), zone(80, 'ELEVE', 36.8)];
+    expect(evaluerSecurite(trajets[0], [], zones)).toMatchObject({ niveau: 'HIGH', indice: 20 });
+    expect(evaluerSecurite(trajets[1], [], zones)).toMatchObject({ niveau: 'LOW', indice: 90 });
+    expect(evaluerSecurite(trajets[0], [], [])).toMatchObject({ niveau: 'LOW', indice: 100 });
+    expect(meilleurTrajet(trajets, [], zones)).toBe(1);
+  });
+
   it('recommande le trajet qui évite les incidents validés', () => {
-    expect(meilleurTrajet(trajets, [])).toBe(0);
-    expect(meilleurTrajet(trajets, [incident])).toBe(1);
-    expect(meilleurTrajet(trajets, [{ ...incident, status: 'EN_ATTENTE' }])).toBe(0);
-    expect(evaluerSecurite(trajets[0], [incident])).toMatchObject({ niveau: 'HIGH', indice: 60 });
+    expect(meilleurTrajet(trajets, [], [])).toBe(0);
+    expect(meilleurTrajet(trajets, [incident], [])).toBe(1);
+    expect(meilleurTrajet(trajets, [{ ...incident, status: 'EN_ATTENTE' }], [])).toBe(0);
+    expect(evaluerSecurite(trajets[0], [incident], []).points).toBe(5);
     // On ne contourne pas un incident situé au départ
     const loin = { lat: 36.9, lng: 10.2 };
     expect(aContourner(trajets, [incident], [loin])).toEqual([{ lat: 36.8005, lng: 10.005 }]);
@@ -186,6 +205,28 @@ describe('Pages itinéraires', () => {
     const page = TestBed.createComponent(Dashboard);
     page.detectChanges();
     http.expectOne('/api/incidents').flush([incident]);
+    http.expectOne('/api/risk-zones').flush([
+      {
+        id: 'zone-1',
+        latitude: 36.8005,
+        longitude: 10.005,
+        radiusMeters: 200,
+        riskScore: 80,
+        incidentCount: 4,
+        level: 'ELEVE',
+        lastUpdated: '2026-12-26T10:00:00',
+      },
+      {
+        id: 'zone-2',
+        latitude: 36.81,
+        longitude: 10.005,
+        radiusMeters: 200,
+        riskScore: 10,
+        incidentCount: 1,
+        level: 'FAIBLE',
+        lastUpdated: '2026-12-26T10:00:00',
+      },
+    ]);
 
     const instance = page.componentInstance;
     const lire = (r: { params: { get(nom: string): string | null } }) =>
@@ -206,6 +247,7 @@ describe('Pages itinéraires', () => {
     page.detectChanges();
     expect(instance['trajet']()?.distanceKm).toBe(2.1);
     expect(page.nativeElement.textContent).toContain('Risque élevé');
+    expect(page.nativeElement.textContent).toContain('Traverse une zone à risque faible');
     expect(instance['dureeMode']('VOITURE')).toBe('4 min');
     expect(instance['dureeMode']('VELO')).toBe('…');
 
@@ -260,6 +302,7 @@ describe('Pages itinéraires', () => {
     const page = TestBed.createComponent(AdminItineraires);
     page.detectChanges();
     http.expectOne('/api/incidents').flush([]);
+    http.expectOne('/api/risk-zones').flush([]);
     http.expectOne('/api/routes/itineraries').flush([enregistre]);
     http
       .expectOne('/api/users')

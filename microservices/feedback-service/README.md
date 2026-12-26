@@ -50,7 +50,7 @@ cd microservices\feedback-service
 .\mvnw.cmd test
 ```
 
-9 tests sur une base H2 en mémoire (profil `test`), sans MySQL ni Keycloak : création (201 + en-tête
+11 tests, dont 9 sur une base H2 en mémoire (profil `test`), sans MySQL ni Keycloak : création (201 + en-tête
 Location), note hors de 1 à 5 (400), deuxième avis sur la même cible (409), modification par un autre
 citoyen (403), modification par l'auteur (200), suppression par un ADMIN (204), liste paginée,
 appel sans token (401), statistiques d'une cible.
@@ -85,7 +85,8 @@ arrêtés. Avec `true`, la cible est vérifiée avant d'enregistrer l'avis :
 
 - incident : `incident-service` `/api/incidents/{id}` (l'incident doit être validé) ;
 - itinéraire : `route-service` `/api/routes/{id}` ;
-- zone : `riskzone-service` `/api/risk-zones/{id}`.
+- zone : `riskzone-service` `/api/risk-zones/{id}`. Cette vérification a son propre réglage,
+  `feedback.verification-zones=true` par défaut : MS5 doit être lancé pour noter une zone.
 
 Timeout de 2 s et disjoncteur Resilience4j : 404 si la cible n'existe pas, 503 si le service ne répond
 pas. Le token de l'utilisateur est transmis au service appelé.

@@ -13,6 +13,7 @@ import * as L from 'leaflet';
 import { Incident, typeLabel } from '../incidents/incident.model';
 import { plan, satellite } from '../shared/fond-carte';
 import { Icon } from '../shared/icon';
+import { NIVEAUX_RISQUE, Zone } from '../zones/zone.model';
 import { Point, Trajet, distanceTexte, dureeTexte } from './route.model';
 
 /** Carte d'un trajet : départ, arrivée, tracés possibles, incidents proches et position GPS. */
@@ -96,6 +97,8 @@ export class RouteMap implements AfterViewInit, OnDestroy {
   readonly trajets = input<Trajet[]>([]);
   readonly choisi = input(0);
   readonly incidents = input<Incident[]>([]);
+  /** Zones à risque (MS5), dessinées sous les trajets. */
+  readonly zones = input<Zone[]>([]);
   readonly position = input<Point | null>(null);
   /** Icône du moyen de transport, dans la bulle de durée. */
   readonly icone = input('');
@@ -105,6 +108,7 @@ export class RouteMap implements AfterViewInit, OnDestroy {
   readonly trajetChoisi = output<number>();
 
   private readonly carteEl = viewChild.required<ElementRef<HTMLDivElement>>('carte');
+  private readonly risques = L.layerGroup();
   private readonly traces = L.layerGroup();
   private readonly dangers = L.layerGroup();
   private readonly suivi = L.layerGroup();
@@ -113,6 +117,7 @@ export class RouteMap implements AfterViewInit, OnDestroy {
   private map?: L.Map;
 
   constructor() {
+    effect(() => this.dessinerZones());
     effect(() => this.dessinerTraces());
     effect(() => this.dessinerIncidents());
     effect(() => this.suivre());
@@ -124,7 +129,9 @@ export class RouteMap implements AfterViewInit, OnDestroy {
     this.map.setView([36.8065, 10.1815], 11); // Tunis
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
     this.fonds.plan.addTo(this.map);
-    for (const calque of [this.traces, this.dangers, this.suivi]) calque.addTo(this.map);
+    for (const calque of [this.risques, this.traces, this.dangers, this.suivi]) {
+      calque.addTo(this.map);
+    }
     this.map.on('click', (e: L.LeafletMouseEvent) =>
       this.pointChoisi.emit({ lat: e.latlng.lat, lng: e.latlng.lng }),
     );
@@ -144,6 +151,23 @@ export class RouteMap implements AfterViewInit, OnDestroy {
     const { plan, satellite } = this.fonds;
     (this.vueSatellite() ? plan : satellite).remove();
     if (this.map) (this.vueSatellite() ? satellite : plan).addTo(this.map);
+  }
+
+  private dessinerZones(): void {
+    this.risques.clearLayers();
+    for (const z of this.zones()) {
+      const { couleur, label } = NIVEAUX_RISQUE[z.level];
+      L.circle([z.latitude, z.longitude], {
+        radius: z.radiusMeters,
+        color: couleur,
+        weight: 1,
+        fillColor: couleur,
+        fillOpacity: 0.2,
+      })
+        .bindTooltip(`Zone à risque ${label.toLowerCase()} · ${z.riskScore} / 100`)
+        .addTo(this.risques)
+        .bringToBack();
+    }
   }
 
   private dessinerTraces(): void {

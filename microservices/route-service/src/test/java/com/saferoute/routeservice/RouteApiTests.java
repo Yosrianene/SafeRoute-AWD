@@ -8,6 +8,8 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.saferoute.routeservice.config.CompteClient;
+import com.saferoute.routeservice.config.RiskZoneClient;
+import com.saferoute.routeservice.config.RiskZoneClient.Zone;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,7 +20,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 /**
@@ -34,6 +38,7 @@ class RouteApiTests {
 
     @Autowired WebTestClient http;
     @MockBean CompteClient comptes;
+    @MockBean RiskZoneClient zones;
 
     private final String uid = "test-" + UUID.randomUUID();
     private Long trajet;
@@ -56,6 +61,7 @@ class RouteApiTests {
     @BeforeEach
     void comptesActifs() {
         when(comptes.estBloque(any())).thenReturn(Mono.just(false));
+        when(zones.zones()).thenReturn(Mono.just(List.of()));
     }
 
     @AfterEach
@@ -117,6 +123,19 @@ class RouteApiTests {
                 .jsonPath("$.message").isEqualTo("Votre compte est bloqué. Contactez un administrateur.");
         moi().post().uri("/api/routes/search").bodyValue(TUNIS_MARSA).exchange().expectStatus().isForbidden();
         autre().get().uri("/api/routes/history").exchange().expectStatus().isOk();
+    }
+
+    /** Une zone de MS5 (score 80) sur le trajet direct, puis MS5 en panne. */
+    @Test
+    void analyseAvecLesZonesDeMs5() {
+        chercher();
+        when(zones.zones()).thenReturn(Mono.just(List.of(new Zone("zone-1", 36.84235, 10.2531, 200, 80))));
+        moi().post().uri("/api/routes/safe/analyse/" + trajet).exchange().expectStatus().is2xxSuccessful().expectBody()
+                .jsonPath("$.safetyScore").isEqualTo(20).jsonPath("$.riskLevel").isEqualTo("HIGH")
+                .jsonPath("$.alternativeRoutes.length()").isEqualTo(2);
+
+        when(zones.zones()).thenReturn(Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)));
+        moi().post().uri("/api/routes/safe/analyse/" + trajet).exchange().expectStatus().isEqualTo(503);
     }
 
     @Test

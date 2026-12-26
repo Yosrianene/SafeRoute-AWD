@@ -14,10 +14,11 @@ import { evaluerSecurite } from '../../routes/securite';
 import { TraceApi } from '../../routes/trace-api';
 import { Icon, IconName } from '../../shared/icon';
 import { PageTitre } from '../../shared/page-titre';
+import { ZoneStore } from '../../zones/zone.store';
 
 type Ligne = Itinerary & { citoyen: string };
 
-// Itinéraires de tous les utilisateurs (MS3), avec leur nom (MS1) et les incidents proches (MS2).
+// Itinéraires de tous les utilisateurs (MS3), avec leur nom (MS1) les incidents proches (MS2) et les zones à risque (MS5).
 @Component({
   selector: 'app-admin-itineraires',
   imports: [DatePipe, DecimalPipe, Icon, PageTitre, RouteMap],
@@ -34,6 +35,7 @@ export class AdminItineraires {
   private readonly userApi = inject(UserApi);
   private readonly traceApi = inject(TraceApi);
   private readonly incidentStore = inject(IncidentStore);
+  protected readonly zoneStore = inject(ZoneStore);
   private requete?: Subscription;
 
   protected readonly admin = isAdmin();
@@ -76,8 +78,10 @@ export class AdminItineraires {
   protected readonly arrivee = computed(() => point(this.vu(), 'end'));
   protected readonly securite = computed(() => {
     const trajet = this.trajet();
-    return trajet && !this.incidentStore.error()
-      ? evaluerSecurite(trajet, this.incidentStore.incidents())
+    const connue =
+      this.zoneStore.charge() && !this.zoneStore.error() && !this.incidentStore.error();
+    return trajet && connue
+      ? evaluerSecurite(trajet, this.incidentStore.incidents(), this.zoneStore.zones())
       : null;
   });
 
@@ -87,6 +91,7 @@ export class AdminItineraires {
   constructor() {
     if (this.admin) {
       this.incidentStore.load();
+      this.zoneStore.load();
       this.load();
     }
   }

@@ -9,11 +9,12 @@ public enum RiskLevel {
     HIGH;
 
     /**
-     * Maps a 0-100 safety score to a {@link RiskLevel}.
+     * Maps a 0-100 safety score to a {@link RiskLevel}, with the thresholds of MS5
+     * (zone score 34 = MOYEN, 67 = ELEVE).
      */
     public static RiskLevel fromSafetyScore(int safetyScore) {
-        if (safetyScore >= 70) return LOW;
-        if (safetyScore >= 40) return MEDIUM;
+        if (safetyScore > 66) return LOW;
+        if (safetyScore > 33) return MEDIUM;
         return HIGH;
     }
 }

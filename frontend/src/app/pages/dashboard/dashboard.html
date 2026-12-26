@@ -66,6 +66,7 @@
           [trajets]="trajets()"
           [choisi]="choisi()"
           [incidents]="surCarte()"
+          [zones]="zoneStore.zones()"
           [position]="guidage.position()"
           (localiser)="maPosition()"
           (pointChoisi)="choisirSurCarte($event)"
@@ -258,7 +259,7 @@
                 [attr.aria-pressed]="$index === choisi()"
                 (click)="choisir($index)"
               >
-                <span aria-hidden="true">{{ s.points ? '⚠️' : iconeMode() }}</span>
+                <span aria-hidden="true">{{ s.points || s.risque ? '⚠️' : iconeMode() }}</span>
                 <strong
                   >via <bdi>{{ t.resume || 'rues locales' }}</bdi></strong
                 >
@@ -268,7 +269,7 @@
                 </span>
               </button>
 
-              @if (incidentStore.error()) {
+              @if (!securiteConnue()) {
                 <span class="badge badge-neutral">Sécurité inconnue</span>
               } @else {
                 <div class="indice">
@@ -296,6 +297,12 @@
               }
 
               @if ($index === choisi()) {
+                @for (z of s.zones; track z.id) {
+                  <span [class]="niveauxZone[z.level].badge"
+                    >📍 Traverse une zone à risque {{ niveauxZone[z.level].label.toLowerCase() }} ·
+                    {{ z.riskScore }}/100</span
+                  >
+                }
                 @for (i of dangers(); track i.id) {
                   <small class="muted"
                     >{{ typeLabel(i.type) }} {{ i.description ? '— ' + i.description : '' }}</small

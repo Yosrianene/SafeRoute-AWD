@@ -43,6 +43,8 @@ import { TraceApi, coordonnees } from '../../routes/trace-api';
 import { TrajetStore } from '../../routes/trajet.store';
 import { Voix } from '../../routes/voix';
 import { Icon } from '../../shared/icon';
+import { NIVEAUX_RISQUE } from '../../zones/zone.model';
+import { ZoneStore } from '../../zones/zone.store';
 import { IncidentOverview } from './incident-overview';
 
 type Champ = 'depart' | 'arrivee';
@@ -67,12 +69,14 @@ export class Dashboard {
   protected readonly session = inject(SessionStore);
   protected readonly store = inject(TrajetStore);
   protected readonly incidentStore = inject(IncidentStore);
+  protected readonly zoneStore = inject(ZoneStore);
   protected readonly guidage = inject(Guidage);
   protected readonly voix = inject(Voix);
 
   protected readonly user = username();
   protected readonly modes = MODES;
   protected readonly risques = RISQUES;
+  protected readonly niveauxZone = NIVEAUX_RISQUE;
   protected readonly typeLabel = typeLabel;
   protected readonly distanceTexte = distanceTexte;
   protected readonly dureeTexte = dureeTexte;
@@ -91,7 +95,7 @@ export class Dashboard {
     {
       icone: '🛡️',
       titre: 'Trajet sécurisé',
-      texte: 'Évite les incidents',
+      texte: 'Évite incidents et zones',
       actif: signal(true),
     },
     {
@@ -131,15 +135,26 @@ export class Dashboard {
       ),
   );
 
+  // Zones à risque (MS5) que l'option "Trajet sécurisé" demande d'éviter
+  private readonly zonesEvitees = computed(() => (this.securise() ? this.zoneStore.zones() : []));
+
   private readonly resultats = signal<Resultats>({});
   protected readonly trajets = computed(() => this.resultats()[this.mode()] ?? []);
-  protected readonly recommande = computed(() => meilleurTrajet(this.trajets(), this.evites()));
+  protected readonly recommande = computed(() =>
+    meilleurTrajet(this.trajets(), this.evites(), this.zonesEvitees()),
+  );
   // null = l'utilisateur n'a pas choisi : on prend le trajet recommandé
   private readonly choixManuel = signal<number | null>(null);
   protected readonly choisi = computed(() => this.choixManuel() ?? this.recommande());
   protected readonly trajet = computed<Trajet | undefined>(() => this.trajets()[this.choisi()]);
   protected readonly securites = computed(() =>
-    this.trajets().map((t) => evaluerSecurite(t, this.incidentStore.incidents())),
+    this.trajets().map((t) =>
+      evaluerSecurite(t, this.incidentStore.incidents(), this.zoneStore.zones()),
+    ),
+  );
+  // Sans réponse de MS2 ou de MS5, on n'affiche pas d'indice
+  protected readonly securiteConnue = computed(
+    () => this.zoneStore.charge() && !this.zoneStore.error() && !this.incidentStore.error(),
   );
   protected readonly dangers = computed(() => this.securites()[this.choisi()]?.incidents ?? []);
   // Sans trajet, la carte montre tous les incidents validés
@@ -157,6 +172,7 @@ export class Dashboard {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.requete?.unsubscribe());
+    this.zoneStore.load();
     this.lirePreferences();
 
     // Liens "Voir & Lancer", "Démarrer ce trajet", "Refaire" et recherche de la barre du haut
@@ -351,7 +367,10 @@ export class Dashboard {
     const trajets = this.resultats()[mode];
     if (!trajets) return this.pret() ? '…' : '—';
     if (!trajets.length) return '—';
-    const i = mode === this.mode() ? this.choisi() : meilleurTrajet(trajets, this.evites());
+    const i =
+      mode === this.mode()
+        ? this.choisi()
+        : meilleurTrajet(trajets, this.evites(), this.zonesEvitees());
     return dureeTexte(trajets[i].dureeMin);
   }
 

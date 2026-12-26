@@ -95,12 +95,22 @@
             @for (a of affiches(); track a.id) {
               <tr>
                 <td>#{{ a.id }}</td>
-                <td>{{ a.keycloakId ? a.keycloakId.slice(0, 8) + '…' : 'Citoyen #' + a.userId }}</td>
+                <td>
+                  {{ a.keycloakId ? a.keycloakId.slice(0, 8) + '…' : 'Citoyen #' + a.userId }}
+                </td>
                 <td>
                   <span [class]="sosStatutBadge(a.statut)">{{ sosStatutLabel(a.statut) }}</span>
                 </td>
                 <td>{{ a.message }}</td>
-                <td>{{ a.latitude.toFixed(4) }}, {{ a.longitude.toFixed(4) }}</td>
+                <td>
+                  {{ a.latitude.toFixed(4) }}, {{ a.longitude.toFixed(4) }}
+                  @if (zone(a); as z) {
+                    <span [class]="niveauxZone[z.level].badge"
+                      >📍 Risque {{ niveauxZone[z.level].label.toLowerCase() }} ·
+                      {{ z.riskScore }}/100</span
+                    >
+                  }
+                </td>
                 <td>{{ a.date | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td>
                   @if (isSosOpen(a.statut)) {

@@ -58,6 +58,19 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/moderation/moderation').then((m) => m.Moderation),
         title: 'Modération des signalements',
       },
+      // Zones à risque (MS5)
+      {
+        path: 'zones',
+        loadComponent: () => import('./pages/zones/zones').then((m) => m.Zones),
+        title: 'Zones à risque',
+      },
+      // Notifications (MS7)
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./pages/notifications/notifications').then((m) => m.Notifications),
+        title: 'Notifications',
+      },
       // Itinéraires (MS3)
       {
         path: 'itineraires',

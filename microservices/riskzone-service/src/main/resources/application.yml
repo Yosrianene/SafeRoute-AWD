@@ -1,0 +1,64 @@
+server:
+  port: ${SERVER_PORT:8087}          # 8081-8086 are used by the other services
+
+spring:
+  application:
+    name: riskzone-service           # name used by the gateway and by feedback-service (Feign)
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://localhost:27017/riskzone_db}
+      auto-index-creation: true      # creates the 2dsphere index on risk_zones.center
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false   # after the retries, the message goes to the dead-letter queue
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${ISSUER_URI:http://localhost:8180/realms/saferoute}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+# ---- MS5 settings (see RiskProperties.java) ----
+riskzone:
+  cell-size-degrees: 0.0045        # grid cell ~500 m (1 degree of latitude ~ 111 km)
+  radius-margin-meters: 100        # added to the farthest incident distance
+  min-radius-meters: 200           # a zone is never smaller than this
+  score-cap: 20                    # rawScore >= 20 gives riskScore 100
+  medium-threshold: 34             # score >= 34 -> MOYEN
+  high-threshold: 67               # score >= 67 -> ELEVE
+  recent-days: 30                  # incident younger than 30 days -> factor 1.0
+  medium-days: 90                  # younger than 90 days -> 0.6, older -> 0.3
+  score-search-radius-meters: 5000 # /score looks for zone centers within 5 km
+  outbox-delay-ms: 2000            # waiting events are sent to RabbitMQ every 2 s
+  rabbit:
+    exchange: saferoute.exchange   # exchange shared by MS1, MS2, MS4 and MS5
+    queue: riskzone.incidents.queue
+    dead-letter-queue: riskzone.incidents.dlq

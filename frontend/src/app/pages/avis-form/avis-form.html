@@ -25,7 +25,7 @@
           [class.actif]="typeCible() === t.key"
           [attr.aria-pressed]="typeCible() === t.key"
           [disabled]="!!id"
-          (click)="typeCible.set(t.key)"
+          (click)="choisirType(t.key)"
         >
           <span aria-hidden="true">{{ t.icone }}</span> {{ t.label }}
         </button>
@@ -34,16 +34,30 @@
 
     <div class="field">
       <label for="cible">{{ aide() }}</label>
-      <input
-        id="cible"
-        name="cibleId"
-        class="input"
-        required
-        maxlength="36"
-        placeholder="Ex. : 12"
-        [disabled]="!!id"
-        [(ngModel)]="cibleId"
-      />
+      @if (typeCible() === 'ZONE' && !id) {
+        <select id="cible" name="cibleId" class="input" required [(ngModel)]="cibleId">
+          <option value="" disabled>Choisissez une zone</option>
+          @for (z of zoneStore.zones(); track z.id) {
+            <option [value]="z.id">{{ zoneTexte(z) }}</option>
+          }
+        </select>
+        @if (zoneStore.error(); as message) {
+          <small class="muted">Zones indisponibles : {{ message }}</small>
+        } @else if (zoneStore.charge() && !zoneStore.zones().length) {
+          <small class="muted">Aucune zone à risque pour le moment.</small>
+        }
+      } @else {
+        <input
+          id="cible"
+          name="cibleId"
+          class="input"
+          required
+          maxlength="36"
+          placeholder="Ex. : 12"
+          [disabled]="!!id"
+          [(ngModel)]="cibleId"
+        />
+      }
     </div>
 
     <div class="field">

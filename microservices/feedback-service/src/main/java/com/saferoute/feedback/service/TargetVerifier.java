@@ -12,7 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Vérifie que la cible existe auprès du service qui la possède (404 / 403 / 503 sinon).
  * feedback.verification-cibles=false : vérification désactivée, pour faire tourner le MS6 seul
- * (sans MS2, MS3 ni MS5). Mettre true quand les services de l'équipe sont lancés.
+ * (sans MS2 ni MS3). Mettre true quand les services de l'équipe sont lancés.
+ * Les zones ont leur propre réglage, activé par défaut : feedback.verification-zones.
  */
 @Component
 public class TargetVerifier {
@@ -21,17 +22,20 @@ public class TargetVerifier {
     private final RouteClient routes;
     private final RiskZoneClient zones;
     private final boolean enabled;
+    private final boolean zonesEnabled;
 
     public TargetVerifier(IncidentClient incidents, RouteClient routes, RiskZoneClient zones,
-                          @Value("${feedback.verification-cibles:true}") boolean enabled) {
+                          @Value("${feedback.verification-cibles:true}") boolean enabled,
+                          @Value("${feedback.verification-zones:true}") boolean zonesEnabled) {
         this.incidents = incidents;
         this.routes = routes;
         this.zones = zones;
         this.enabled = enabled;
+        this.zonesEnabled = zonesEnabled;
     }
 
     public void verify(TypeCible type, String cibleId) {
-        if (!enabled) return;
+        if (!(type == TypeCible.ZONE ? zonesEnabled : enabled)) return;
         switch (type) {
             case INCIDENT -> {
                 if (!"VALIDE".equals(incidents.get(toLong(cibleId)).statut()))

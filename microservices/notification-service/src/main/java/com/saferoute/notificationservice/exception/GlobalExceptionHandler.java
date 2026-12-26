@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.support.WebExchangeBindException;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -53,6 +54,14 @@ public class GlobalExceptionHandler {
         log.warn("409 — {}", ex.getMessage());
         return Mono.just(ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(buildError(HttpStatus.CONFLICT, ex.getMessage())));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public Mono<ResponseEntity<Map<String, Object>>> handleStatus(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+        log.warn("{} — {}", status.value(), ex.getReason());
+        return Mono.just(ResponseEntity.status(status)
+                .body(buildError(status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase())));
     }
 
     @ExceptionHandler(Exception.class)
