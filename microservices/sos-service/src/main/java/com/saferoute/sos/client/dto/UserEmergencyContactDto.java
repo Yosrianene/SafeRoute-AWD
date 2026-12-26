@@ -1,17 +1,26 @@
 package com.saferoute.sos.client.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import java.io.Serializable;
 
 /**
  * Représentation d'un contact d'urgence retourné par MS1 (User Service)
  * ou depuis le stockage local de secours.
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class UserEmergencyContactDto implements Serializable {
 
     private Long id;
     private Long userId;
+
+    @JsonAlias("name")
     private String nom;
+
+    @JsonAlias("phone")
     private String telephone;
+
     private String relation;
 
     public UserEmergencyContactDto() {

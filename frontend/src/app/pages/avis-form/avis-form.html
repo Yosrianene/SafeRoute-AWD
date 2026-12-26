@@ -1,0 +1,96 @@
+<app-page-titre
+  icone="✍️"
+  [titre]="id ? 'Modifier mon avis n° ' + id : 'Donner un avis'"
+  texte="Notez la sécurité d’un incident, d’un itinéraire ou d’une zone, de 1 (très dangereux) à 5 (très sûr)."
+>
+  <a class="btn btn-outline" routerLink="/app/avis">← Retour aux avis</a>
+</app-page-titre>
+
+<div class="avis-form">
+  <form class="card stack" #f="ngForm" (ngSubmit)="envoyer()">
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="alert alert-success" role="status">
+        {{ success() }} <a routerLink="/app/avis">Voir les avis</a>
+      </div>
+    }
+
+    <div class="types" role="group" aria-label="Type de cible">
+      @for (t of types; track t.key) {
+        <button
+          type="button"
+          class="type"
+          [class.actif]="typeCible() === t.key"
+          [attr.aria-pressed]="typeCible() === t.key"
+          [disabled]="!!id"
+          (click)="typeCible.set(t.key)"
+        >
+          <span aria-hidden="true">{{ t.icone }}</span> {{ t.label }}
+        </button>
+      }
+    </div>
+
+    <div class="field">
+      <label for="cible">{{ aide() }}</label>
+      <input
+        id="cible"
+        name="cibleId"
+        class="input"
+        required
+        maxlength="36"
+        placeholder="Ex. : 12"
+        [disabled]="!!id"
+        [(ngModel)]="cibleId"
+      />
+    </div>
+
+    <div class="field">
+      <span class="label" id="note-label">Note de sécurité</span>
+      <div
+        class="notation"
+        role="radiogroup"
+        aria-labelledby="note-label"
+        (mouseleave)="survol.set(0)"
+      >
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <button
+            type="button"
+            class="etoile"
+            role="radio"
+            [attr.aria-checked]="note() === i"
+            [attr.aria-label]="i + ' sur 5 : ' + niveaux[i]"
+            [class.allumee]="i <= (survol() || note())"
+            (mouseenter)="survol.set(i)"
+            (click)="note.set(i)"
+          >
+            ★
+          </button>
+        }
+        <span class="muted">{{ niveaux[survol() || note()] || 'Cliquez sur une étoile' }}</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="commentaire">Commentaire (facultatif)</label>
+      <textarea
+        id="commentaire"
+        name="commentaire"
+        class="input"
+        rows="4"
+        maxlength="500"
+        placeholder="Ex. : rue bien éclairée la nuit, incident traité rapidement…"
+        [(ngModel)]="commentaire"
+      ></textarea>
+      <small class="muted">{{ commentaire.length }}/500</small>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="f.invalid || saving()">
+        {{ saving() ? 'Envoi…' : id ? 'Enregistrer' : 'Publier mon avis' }}
+      </button>
+      <a class="btn btn-outline" routerLink="/app/avis">Annuler</a>
+    </div>
+  </form>
+</div>

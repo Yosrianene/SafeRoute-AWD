@@ -1,0 +1,85 @@
+/* Le bandeau chevauche le bas du hero et le haut de la section suivante */
+:host {
+  position: relative;
+  z-index: 8;
+  display: block;
+  height: 209px;
+  margin: -80px 0 -70px;
+  perspective: 900px;
+  pointer-events: none;
+}
+
+.tape {
+  position: absolute;
+  top: 44px;
+  right: -5%;
+  left: -5%;
+  overflow: hidden;
+  padding: 26px 0;
+  border-top: 4px dashed #04293a;
+  border-bottom: 4px dashed #04293a;
+  background: #22d3ee;
+  transform: rotate(-3deg) translateZ(30px);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  color: #04293a;
+  font-family: var(--pub-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding-right: 44px;
+}
+
+.ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #04293a;
+}
+
+.sep {
+  display: inline-flex;
+  align-items: center;
+  padding-right: 44px;
+}
+
+/* Hero en colonne : le comparateur est tout en bas, le bandeau ne doit pas le cacher */
+@media (max-width: 1080px) {
+  :host {
+    margin-top: -24px;
+  }
+}
+
+@media (max-width: 700px) {
+  :host {
+    height: 170px;
+  }
+
+  .tape {
+    padding: 18px 0;
+  }
+
+  .row {
+    font-size: 28px;
+  }
+
+  .ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+}

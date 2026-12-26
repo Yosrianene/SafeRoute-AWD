@@ -1,0 +1,377 @@
+:host {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+/* Bord supérieur en biais. Pas de marge en bas : le trait de app-next-stop passe sous la feuille suivante */
+section {
+  padding: 190px 24px 0;
+  background: #070d1c;
+  line-height: 1.3;
+  clip-path: polygon(0 100px, 100% 0, 100% 100%, 0 100%);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.intro {
+  max-width: 680px;
+}
+
+.kicker {
+  margin: 0 0 8px;
+  color: #67e8f9;
+  font-size: 13px;
+}
+
+h2 {
+  font-size: clamp(36px, 4.4vw, 54px);
+  font-weight: 600;
+  line-height: 1.02;
+}
+
+.lead {
+  max-width: 400px;
+  color: #a8b3c7;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Bureau : bascule et constats à gauche, carte à droite */
+.body {
+  display: grid;
+  grid-template-areas: 'tog map' 'items map';
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 16px 40px;
+  margin-top: 44px;
+}
+
+/* ---------- Bascule (mêmes couleurs que le hero) ---------- */
+.choices {
+  display: grid;
+  grid-area: tog;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--pub-line);
+  border-radius: 14px;
+  background: rgba(3, 9, 24, 0.7);
+}
+
+.choice {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--pub-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.choice:hover {
+  color: var(--pub-text);
+}
+
+.no[aria-pressed='true'] {
+  border-color: rgba(255, 80, 100, 0.6);
+  background: rgba(255, 80, 100, 0.18);
+  color: #ffc2c9;
+}
+
+.yes[aria-pressed='true'] {
+  border-color: rgba(58, 215, 255, 0.6);
+  background: rgba(58, 215, 255, 0.16);
+  color: #c9f4ff;
+}
+
+/* ---------- Constats ---------- */
+.items {
+  display: flex;
+  flex-direction: column;
+  grid-area: items;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  overflow: hidden;
+  padding: 16px 18px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+
+.item.on {
+  border-color: rgba(255, 80, 100, 0.6);
+}
+
+.item.on.good {
+  border-color: rgba(58, 215, 255, 0.6);
+}
+
+.ic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #3a1219;
+  stroke: #f87171;
+  transition: background 0.3s;
+}
+
+.good .ic {
+  background: #0c2a3a;
+  stroke: #22d3ee;
+}
+
+.ttl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-family: var(--pub-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.num {
+  color: #67e8f9;
+  font-size: 14px;
+}
+
+.txt {
+  display: block;
+  margin-top: 2px;
+  color: #f3d5d8;
+  font-size: 15px;
+  line-height: 1.5;
+  animation: txt-in 0.4s ease-out;
+}
+
+.good .txt {
+  color: #cdeff5;
+}
+
+/* Barre de progression de la lecture automatique */
+.bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #22d3ee;
+  transform-origin: left;
+  animation: fill linear both;
+}
+
+/* ---------- Carte ---------- */
+.stage {
+  grid-area: map;
+  perspective: 1600px;
+}
+
+.map {
+  position: relative;
+  height: 100%;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid #1c2b47;
+  border-radius: 24px;
+  transform: rotateX(8deg);
+  transform-origin: bottom;
+}
+
+.city,
+.after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.after {
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.after.shown {
+  clip-path: inset(0);
+}
+
+.lyr {
+  transition: opacity 0.5s;
+}
+
+.lyr.off {
+  opacity: 0;
+}
+
+.scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  background: #eaf0fa;
+  box-shadow: 0 0 18px #22d3ee;
+  opacity: 0;
+  animation: 0.9s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.to-avec {
+  animation-name: scan-in;
+}
+
+.to-sans {
+  animation-name: scan-out;
+}
+
+.pill,
+.note {
+  position: absolute;
+  left: 16px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.pill {
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #4a1d26;
+  border-radius: 999px;
+  background: #1a0d12;
+  color: #fecaca;
+  font-size: 13px;
+  animation: txt-in 0.4s ease-out;
+}
+
+.pill::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f87171;
+  content: '';
+}
+
+.pill.yes {
+  border-color: #155e75;
+  background: #071a26;
+  color: #a5f3fc;
+}
+
+.pill.yes::before {
+  background: #22d3ee;
+}
+
+.note {
+  bottom: 14px;
+  color: #a8b3c7;
+  font-size: 12px;
+}
+
+@keyframes txt-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes scan-in {
+  from {
+    left: 100%;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    left: 0;
+  }
+}
+
+@keyframes scan-out {
+  from {
+    left: 0;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* Tablette et mobile : bascule, carte, puis constats */
+@media (max-width: 900px) {
+  .body {
+    grid-template-areas: 'tog' 'map' 'items';
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map {
+    min-height: 0;
+    height: 300px;
+  }
+}
+
+@media (max-width: 700px) {
+  section {
+    padding: 150px 18px 0;
+    clip-path: polygon(0 50px, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .map {
+    height: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .after,
+  .lyr {
+    transition: none;
+  }
+
+  .scan {
+    display: none;
+  }
+
+  .txt,
+  .pill {
+    animation: none;
+  }
+}

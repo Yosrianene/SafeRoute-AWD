@@ -69,7 +69,7 @@ services:
   # ============================================================
   eureka-server:
     build:
-      context: ./infrastructure/eureka-server
+      context: ./infrastructure/eureka-server-sos
     container_name: saferoute-eureka
     environment:
       SPRING_PROFILES_ACTIVE: docker

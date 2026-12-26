@@ -11,18 +11,18 @@ import java.util.Map;
 /**
  * Client OpenFeign (Communication Synchrone - S6) vers MS1 (User Service - Foued).
  * Résolution dynamique via Eureka (service ID: "user-service").
- * Aligne le contrat MS1 : GET /users/{id} et GET /users/{id}/emergency-contacts.
+ * Aligne le contrat MS1 : GET /api/users/{id} et GET /api/users/{id}/contacts.
  */
 @FeignClient(
         name = "user-service",
         url = "${saferoute.clients.user-service.url:}",
-        path = "/users"
+        path = "/api/users"
 )
 public interface UserServiceClient {
 
     @GetMapping("/{id}")
     Map<String, Object> getUserById(@PathVariable("id") Long id);
 
-    @GetMapping("/{id}/emergency-contacts")
+    @GetMapping("/{id}/contacts")
     List<UserEmergencyContactDto> getEmergencyContactsByUserId(@PathVariable("id") Long id);
 }

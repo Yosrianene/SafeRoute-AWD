@@ -1,0 +1,16 @@
+<nav class="rail" aria-label="Étapes de la page">
+  <div class="track" aria-hidden="true"><div class="fill py"></div></div>
+  @for (station of stations; track station.id) {
+    <button
+      type="button"
+      class="stn"
+      [class.on]="active() === station.id"
+      [class.end]="station.id === 'signup'"
+      [attr.aria-current]="active() === station.id ? 'location' : null"
+      (click)="go(station.id)"
+    >
+      <span class="dot" aria-hidden="true"></span>
+      <span class="st">{{ station.label }}</span>
+    </button>
+  }
+</nav>

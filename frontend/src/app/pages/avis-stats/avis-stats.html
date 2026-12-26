@@ -1,0 +1,97 @@
+<app-page-titre
+  icone="📊"
+  titre="Statistiques des avis"
+  texte="Note moyenne et répartition des avis pour un incident, un itinéraire ou une zone."
+>
+  <a class="btn btn-outline" routerLink="/app/avis">← Retour aux avis</a>
+</app-page-titre>
+
+<div class="stack">
+  <form class="card recherche" #f="ngForm" (ngSubmit)="afficher()">
+    <div class="field">
+      <label for="type">Type de cible</label>
+      <select id="type" name="type" class="input" [(ngModel)]="typeCible">
+        <option value="">Tous les types</option>
+        @for (t of types; track t.key) {
+          <option [value]="t.key">{{ t.icone }} {{ t.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="cible">Identifiant de la cible</label>
+      <input
+        id="cible"
+        name="cible"
+        class="input"
+        required
+        maxlength="36"
+        placeholder="Ex. : 12"
+        [(ngModel)]="cibleId"
+      />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="f.invalid">Afficher</button>
+  </form>
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">{{ error() }}</div>
+  }
+
+  @if (stats(); as s) {
+    <section class="card resultat">
+      <div class="moyenne">
+        <p class="muted">
+          {{ s.typeCible ? cibleLabel(s.typeCible) : 'Tous les types' }} n° {{ s.cibleId }}
+        </p>
+        <p class="chiffre">{{ s.moyenne | number: '1.1-1' }} <small>/ 5</small></p>
+        <app-etoiles [note]="arrondi(s.moyenne)" />
+        <p class="muted">
+          {{ s.nombre }} avis
+          @if (s.nombre) {
+            · {{ niveaux[arrondi(s.moyenne)] }}
+          }
+        </p>
+      </div>
+      <div class="barres">
+        @for (r of repartition(s); track r.note) {
+          <div class="barre">
+            <span>{{ r.note }} ★</span>
+            <span class="piste"><span class="rempli" [style.width.%]="r.part"></span></span>
+            <span class="muted">{{ r.nombre }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (plusNotees().length) {
+    <section class="card">
+      <h2 class="card-title">Cibles les plus notées</h2>
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Cible</th>
+              <th scope="col">Avis</th>
+              <th scope="col">Moyenne</th>
+              <th scope="col" aria-label="Action"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of plusNotees(); track c.typeCible + c.cibleId) {
+              <tr>
+                <td>{{ cibleLabel(c.typeCible) }} n° {{ c.cibleId }}</td>
+                <td>{{ c.nombre }}</td>
+                <td>{{ c.moyenne | number: '1.1-1' }} / 5</td>
+                <td>
+                  <button type="button" class="btn btn-outline btn-sm" (click)="choisir(c)">
+                    Voir
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

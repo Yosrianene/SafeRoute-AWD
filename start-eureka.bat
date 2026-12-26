@@ -1,6 +1,6 @@
 @echo off
 title Eureka Server (Port 8761)
-cd /d "%~dp0infrastructure\eureka-server"
+cd /d "%~dp0infrastructure\eureka-server-sos"
 echo ==============================================
 echo Demarrage de Eureka Server sur le port 8761...
 echo ==============================================
